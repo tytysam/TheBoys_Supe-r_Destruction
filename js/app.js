@@ -28,17 +28,11 @@
 ////-->
 
 // =======================================================================================
-//  ===== MVP - TO-DO ======
-// Saturday
-// • Get the logic working lol
-// • Those fucking buttons, man... figure out what is up with the passing of 'this'
-
-// =======================================================================================
 //  ===== NEXT... ======
-// • game-instructions.html
 // • style modals, clean up css, clean up styling + refine
 
 // • Hover Modals (hover over the action buttons to have a combat pane pop up that gives a brief description of the action  |  hover over the healTarget selectors to have another little pane pop up and tell people what they hell they are)
+// ==> WHAT IF THERE ARE LITTLE "i" info-signals TO THE RIGHT OF EACH OF THE 4 ROWS OF BUTTONS? Then could attack a hover listener onto that so that we aren't attaching more to the action buttons (although... lost the thought.)
 // • Build the rest of the enemies / levels...
 // • Cutscenes ( before level 1 + between each level = ... 7. (8 if we do a win cutscene... ))
 // •
@@ -126,7 +120,9 @@ const lossWindow = document.getElementById("loser-modal");
 
 // ON-HOVER Modals... eventually...
 ///////////////////////////////////////////////////////////////////////////////////////
-// ==> // ==> Action 1 Break-out
+const combatModal = document.getElementById("combat-modal"); // *** The modal itself. Visibility will need toggled.
+const combatPane = document.getElementById("combat-pane"); // *** The message box. innerHTML will need updated!
+
 // ==> // ==> Action 2 Break-out
 // ==> // ==> Action 3 Break-out
 //
@@ -140,6 +136,10 @@ const lossWindow = document.getElementById("loser-modal");
 const updateMessage = (text) => {
   message.textContent = text;
   message.classList.toggle("closed");
+};
+
+const displayOnHover = () => {
+  combatModal.classList.toggle("closed");
 };
 
 // ***
@@ -283,6 +283,8 @@ class MM {
     this.action2 = this.action2.bind(this); // bind M.M.'s action2 to ==> fieldMedic()
     this.action3 = this.action3.bind(this); // bind M.M.'s action3 to ==> battlefieldTriage
 
+    // this.displayCombatPane = this.displayCombatPane.bind(this);
+
     // *** Ended up approaching binding from a different angle...
     // this.tacticalStrike = this.tacticalStrike.bind(this); // Binding 'this' to this action...
     // this.fieldMedic = this.fieldMedic.bind(this); // Binding 'this' to this action....
@@ -301,7 +303,7 @@ class MM {
   ///////////////////////////////////////////////////////////////////////////////////////
   updateStats() {
     // update current HP and SP in the DOM
-    mmStats.innerHTML = `<h2>M.M. <span>HP ${this.health} / ${this.maxHealth}</span><span>SP ${this.stamina} / ${this.maxStamina}</span></h2>`;
+    mmStats.innerHTML = `<h2>M.M. <span>HP ${this.health}/${this.maxHealth}</span><span>SP ${this.stamina}/${this.maxStamina}</span></h2>`;
   }
 
   // regenerateStamina()
@@ -333,6 +335,13 @@ class MM {
       return this.health < 1; // then return false
     }
   }
+
+  // // displayCombatPane()
+  // // • Helper method that will make it possible to, on-hover, display information on each attack
+  // ///////////////////////////////////////////////////////////////////////////////////////
+  // displayCombatPane() {
+  //   combatPane.innerHTML = ``
+  // }
 
   //////////////////////////////////////////////////
   //////                                      //////
@@ -543,7 +552,7 @@ class Butcher {
   ///////////////////////////////////////////////////////////////////////////////////////
   updateStats() {
     // update current HP and SP in the DOM
-    butcherStats.innerHTML = `<h2>BUTCHER <span>HP ${this.health} / ${this.maxHealth}</span><span>SP ${this.stamina} / ${this.maxStamina}</span></h2>`;
+    butcherStats.innerHTML = `<h2>BUTCHER <span>HP ${this.health}/${this.maxHealth}</span><span>SP ${this.stamina}/${this.maxStamina}</span></h2>`;
   }
 
   // regenerateStamina()
@@ -745,7 +754,7 @@ class Hughie {
   ///////////////////////////////////////////////////////////////////////////////////////
   updateStats() {
     // update current HP and SP in the DOM
-    hughieStats.innerHTML = `<h2>HUGHIE <span>HP ${this.health} / ${this.maxHealth}</span><span>SP ${this.stamina} / ${this.maxStamina}</span></h2>`;
+    hughieStats.innerHTML = `<h2>HUGHIE <span>HP ${this.health}/${this.maxHealth}</span><span>SP ${this.stamina}/${this.maxStamina}</span></h2>`;
   }
 
   // regenerateStamina()
@@ -804,36 +813,63 @@ class Hughie {
           translucentConvoCounter = true; // then set global tracker to true
           // then updateMessage()
           updateMessage(
-            "He's like a turtle: hard exterior, but his insides are still soft... Get creative."
+            `
+            Hughie searched for a weakness...
+
+            Translucent is like a turtle: hard exterior, but his insides are still soft... Get creative.
+            `
           );
         } else if (opponent.name === "The Deep") {
           // if target's name is The Deep...
-          updateMessage("We're not even near the ocean — just shoot him!"); // then updateMessage()
+          updateMessage(
+            `
+            Hughie searched for a weakness...
+
+            We're not even near the ocean — just shoot him!
+            `
+          ); // then updateMessage()
         } else if (opponent.name === "A-Train") {
           // if target's name is A-Train...
           // then updateMessage()
           updateMessage(
-            "Compound-V is making him impossibly strong... but how much will his heart be able to take?"
+            `
+            Hughie searched for a weakness...
+
+            Compound-V is making him impossibly strong... but how much will his heart be able to take?
+            `
           );
         } else if (opponent.name === "Starlight") {
           // if target's name is Starlight...
           // then updateMessage()
           updateMessage(
-            "Starlight seems to have a soft-spot for Hughie... Maybe we should let him lean into his sensitive personality?"
+            `
+            Hughie searched for a weakness...
+            
+            Starlight seems to have a soft-spot for Hughie... Maybe we should let him lean into his sensitive personality?
+            `
           );
         } else if (opponent.name === "Black Noir") {
           // if target's name is Black Noir...
           blackNoirConvoCounter = true; // then set global tracker to true
           // then updateMessage()
           updateMessage(
-            "Rumor has it that Black Noir has a peanut allergy... Just make sure you take his Epi-Pen."
+            `
+            Hughie searched for a weakness...
+            
+            Rumor has it that Black Noir has a peanut allergy... Just make sure you take his Epi-Pen.
+            `
           );
         } else if (opponent.name === "Lamplighter") {
           // if target's name is Lamplighter...
           lamplighterConvoCounter = true; // then set global tracker to true
           // then updateMessage()
           updateMessage(
-            "In the ultimate irony, Lamplighter's biggest weakness is fire... Frenchie might have an idea or two..."
+            `
+            Hughie searched for a weakness...
+
+            In the ultimate irony, Lamplighter's biggest weakness is fire... 
+            Frenchie might have an idea or two...
+            `
           );
         } else if (opponent.name === "Homelander") {
           // if target's name is Homelander...
@@ -842,21 +878,31 @@ class Hughie {
             homelanderConvoCount++; // then iterate the global counter
             // then updateMessage()
             updateMessage(
-              "Does this guy even have any weaknesses? I mean, we DO know that he can't see through zinc. Who knows if that's helpful..."
+              `
+              Does this guy even have any weaknesses? 
+              I mean, we DO know that he can't see through zinc.
+              Who knows if that's helpful...
+              `
             );
           } else if (homelanderConvoCount === 1) {
             // if homelanderConvoCount is equal to the value of 1...
             homelanderConvoCount++; // then iterate the global counter
             // then updateMessage()
             updateMessage(
-              "Okay, this is promising... Butcher's CIA contact mentioned something to him about sonic-sensitivity? That's all we've got."
+              `
+              Okay, this is promising... 
+              Butcher's CIA contact mentioned something to him about sonic-sensitivity? 
+              That's all we've got.
+              `
             );
           } else if (homelanderConvoCount > 1) {
             // if homelanderConvoCount is > the value of 1...
             homelanderConvoCount++; // then iterate the global counter | * note: we could probably omit this, but I kinda want to leave it there purely for the random easter eggs it could empower...
             // then updateMessage()
             updateMessage(
-              "FRENCHIE'S GOT IT! *THE* WEAPON. GO SEE WHAT HE'S INVENTED!!"
+              `FRENCHIE'S GOT IT! 
+                  *THE* WEAPON. 
+              GO SEE WHAT HE'S INVENTED!!`
             );
           }
         }
@@ -1044,7 +1090,7 @@ class Frenchie {
   ///////////////////////////////////////////////////////////////////////////////////////
   updateStats() {
     // update current HP and SP in the DOM
-    frenchieStats.innerHTML = `<h2>FRENCHIE <span>HP ${this.health} / ${this.maxHealth}</span><span>SP ${this.stamina} / ${this.maxStamina}</span></h2>`;
+    frenchieStats.innerHTML = `<h2>FRENCHIE <span>HP ${this.health}/${this.maxHealth}</span><span>SP ${this.stamina}/${this.maxStamina}</span></h2>`;
   }
 
   // regenerateStamina()
@@ -2087,7 +2133,7 @@ let opponent = theSupes[opponentIndex]; // Currently selected opponent from theS
 const startGame = () => {
   currentlySelected = theBoys[0];
   updateAllStats();
-  audioCommonBattle.play();
+  // audioCommonBattle.play();
   initiateBattlePhase();
 };
 // END startGame()
@@ -2521,3 +2567,21 @@ message.addEventListener("click", clearMessage);
 //////////////////////////////////////////////////
 
 // *** include on-hover listener for each action button that will pop-out a modal housing information on the particular attack
+
+// Action Buttons
+///////////////////////////////////////////////////////////////////////////////////////
+
+// actionButton1.addEventListener("hover", () => {
+//   const player = currentlySelected;
+//   // player.action3(); REPLACE with a method on each player that propagates the modal!!!
+// });
+
+// actionButton2.addEventListener("hover", () => {
+//   const player = currentlySelected;
+//   // player.action3(); REPLACE with a method on each player that propagates the modal!!!
+// });
+
+// actionButton3.addEventListener("hover", () => {
+//   const player = currentlySelected;
+//   // player.action3(); REPLACE with a method on each player that propagates the modal!!!
+// });

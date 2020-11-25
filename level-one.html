@@ -49,28 +49,26 @@
       <div class="player-controls-container">
         <!-- Far Left Info Pane - Displays Enemy Name + Enemy Health -->
         <div class="enemy-stats-container ff-style" id="opponent-stats">
-          <h2>TRANSLUCENT</h2>
-          <h2>HP: <span id="enemy-current-health">500 / 500</span></h2>
+          <h2></h2>
+          <h2><span id="enemy-current-health"></span></h2>
           <!-- Eventually add a Health Progress Bar HERE -->
         </div>
         <!-- Middle Info Pane - Interactable - Select action for selectedChar here -->
         <div class="player-action-container ff-style">
-          <!-- Below actions are currently being selected via ".player-action-container > h2" -->
-          <!-- *** eventually add hover-listeners that pop out attack-detail modals-->
-          <button id="btn-action-1">ACTION 1</button>
-          <button id="btn-action-2">ACTION 2</button>
-          <button id="btn-action-3">ACTION 3</button>
-          <br />
-          <button id="btn-heal-1">M</button>
-          <button id="btn-heal-2">B</button>
-          <button id="btn-heal-3">H</button>
-          <button id="btn-heal-4">F</button>
+          <div class="button-container">
 
-          <!-- 
-            CIRCLE BACK AND ADD HEAL-TARGETING WHEN YOU ADD YOUR DOM MANIPULATION 
-             * really just a series of 3 small buttons that, when clicked, will adjust a global variable
-             that selects one of The Boys via referencing their index in theBoys array
-          -->
+            <!-- Below actions are currently being selected via ".player-action-container > h2" -->
+            <!-- *** eventually add hover-listeners that pop out attack-detail modals-->
+            
+            <button class="action-button" id="btn-action-1">ACTION 1</button>
+            <button class="action-button" id="btn-action-2">ACTION 2</button>
+            <button class="action-button" id="btn-action-3">ACTION 3</button>
+            <br />
+            <button class="heal-button" id="btn-heal-1">M</button>
+            <button class="heal-button" id="btn-heal-2">B</button>
+            <button class="heal-button" id="btn-heal-3">H</button>
+            <button class="heal-button" id="btn-heal-4">F</button>
+          </div>
         </div>
         <!-- Far Right Info Pane - Displays Each Char's Name, Current HP, Current Stamina (SP, Stamina Points?) -->
         <div class="player-stats-container ff-style">
@@ -103,6 +101,7 @@
     <!--    Welcome Modal    -->
     <div class="modal ff-style" id="welcome-modal">
       <div class="rules">
+        <div class="sub-title"><h1><span>THE BOYS:</span><br />SUPE-R DESTRUCTION</h1></div>
         <p>
           <!-- Placeholder messages for now. Circle back Post-MVP -->
           Do you have what it takes to make it to the top of Vought Tower? The
@@ -110,30 +109,18 @@
           you're searching for... Glory?
         </p>
         <br />
-        <br />
 
         <!-- Placeholder messages for now. Circle back Post-MVP -->
         <p>Defeat all members of The Seven in order to emerge victorious!</p>
         <br />
-        <br />
-        <button class="modal-button" id="get-started">
-          ENTER VOUGHT TOWER
-        </button>
+        <a><button class="modal-button" id="get-started">ENTER<br />VOUGHT TOWER</button></a>
       </div>
     </div>
 
     <!--    Message Modal    -->
-    <div class="modal ff-style closed" id="message-modal">
-      <h3></h3>
-    </div>
-  </body>
+    <div class="modal ff-style closed" id="message-modal"></div>
 
-  <!-- 
-  //
-    *** STILL NEED TO HARDCODE THE 
-    BELOW TWO MODALS INTO THE DOM 
-  //
-  -->
+  </body>
 
   <!--    WINNER Modal    -->
   <div class="modal ff-style closed" id="winner-modal">
@@ -157,7 +144,7 @@
       <br />
 
       <!-- THIS BUTTON SHOULD TAKE YOU TO THE NEXT LEVEL and / or INCREMENT LEVEL -->
-      <button class="modal-button" id="next-level">NEXT LEVEL</button>
+      <a href="level-two.html"><button class="modal-button" id="next-level">NEXT LEVEL</button></a>
       <!-- THIS BUTTON SHOULD TAKE YOU TO BACK TO THE TITLE PAGE -->
       <a href="index.html"><button class="modal-button" id="quit-level">QUIT</button></a>
     </div>
@@ -173,10 +160,28 @@
         You've been stopped by your opponent. Did you really think ever you stood a chance against The Seven?
       </p>
       <br />
-      <br />
 
       <!-- THIS BUTTON SHOULD TAKE YOU TO BACK TO THE TITLE PAGE -->
       <a href="index.html"><button class="modal-button" id="quit-level">QUIT</button></a>
+    </div>
+  </div>
+
+  <!--    ON-HOVER - COMBAT/INFO-PANE     -->
+  <div class="modal ff-style closed" id="combat-modal">
+    <div class="combat-pane">
+      <h3>ACTION NAME</h3>
+      <br />
+      <p>
+        <!-- Placeholder messages for now. Circle back Post-MVP -->
+        ACTION DETAILS:
+        <br />
+        • Stamina Cost
+        <br />
+        • Attack Power
+        <br />
+        • Other Details...
+      </p>
+      <br />
     </div>
   </div>
 </html>

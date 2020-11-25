@@ -8,6 +8,28 @@ body {
   height: 100%;
 }
 
+h2 {
+  color: #e7dfe7;
+  font-family: "Press Start 2P";
+  font-size: 10px;
+  text-shadow: 3px 3px 0px #490702;
+}
+
+h3 {
+  color: #e7dfe7;
+  font-family: "Press Start 2P";
+  font-size: 14px;
+  text-shadow: 3px 3px 0px #490702;
+}
+
+p {
+  color: #e7dfe7;
+  font-size: 20px;
+  font-family: "Ubuntu Mono";
+  text-shadow: 2px 2px 1px #010040;
+  font-weight: bold;
+}
+
 /*  
 //===========================================//
 //===========================================//
@@ -55,7 +77,7 @@ body {
 
 #good-guy-1 {
   position: relative;
-  padding: 135px 100px 0px 0px;
+  padding: 125px 100px 0px 0px;
   margin-right: 20px;
 }
 
@@ -104,7 +126,7 @@ body {
 
 footer {
   position: fixed;
-  bottom: 0;
+  bottom: 2px;
   width: 100%;
 }
 
@@ -123,6 +145,8 @@ footer {
 
 .enemy-stats-container > h2 {
   padding: 50px 0px 10px 0px;
+  font-family: "Press Start 2P";
+  font-size: 18px;
   /* Use to adjust the vertical alignment of Enemy Name + HP */
 }
 
@@ -131,83 +155,73 @@ footer {
   min-width: 300px;
   height: 200px;
   margin: 0 2px 0 2px;
+
   text-align: center;
 }
 
-#btn-action-1 {
-  min-width: 60%;
+.button-container {
+  padding: 10px;
+  width: 100%;
+}
+
+.button-container  > button {
+  color: #e7dfe7;
+  text-shadow: 2px 2px 0px #008080;
+  font-family: "Press Start 2P";
+  /* border: 2px solid #e7dfe7; */
+
+  font-size: 18px;
+  font-weight: normal; 
+  margin: 3px;
+}
+
+.button-container > button:hover {
+  color: #a06020;
+  text-shadow: 2px 2px 0px #bdbd7e;
+}
+
+.action-button {
+  min-width: 65%;
   padding: 5px 0px 5px 0px;
   background-color: transparent;
   border-radius: 7px;
 }
 
-#btn-action-2 {
-  min-width: 60%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
-}
-
-#btn-action-3 {
-  min-width: 60%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
-}
-
-#btn-heal-1 {
+.heal-button {
   min-width: 15%;
   padding: 5px 0px 5px 0px;
   background-color: transparent;
-  border-radius: 7px;
-}
-
-#btn-heal-2 {
-  min-width: 15%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
-}
-
-#btn-heal-3 {
-  min-width: 15%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
-}
-
-#btn-heal-4 {
-  min-width: 15%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
+  border-radius: 7px; 
 }
 
 .player-stats-container {
   width: 55%;
   min-width: 710px;
   height: 200px;
-  margin: 0 3px 0 3px;
+  margin: 0 2px 0 3px;
 }
 
 .char-container {
   min-width: 100%;
   position: relative;
-  text-align: right;
-  padding-top: 12px;
+  text-align: left;
+  padding-top: 18px;
   /* Use to adjust the vertical alignment of Character Name + HP + SP */
   text-overflow: clip;
 }
 
 .char-container > h2 {
+  font-family: "Press Start 2P";
+  font-size: 16px;
+  padding-left: 20px;
   position: relative;
   display: inline;
 }
 
 .char-container > h2 > span {
   position: relative;
-  padding-right: 50px;
-  padding-left: 75px;
+  padding-right: 25px;
+  padding-left: 60px;
   /* Use to adjust the horizontal spacing of Character Name + HP + SP */
 }
 
@@ -239,7 +253,7 @@ footer {
 } */
 
 /* OPTION 2 - CUSTOM 8-BIT THE BOYS COLORS */
-div.ff-style {
+/* div.ff-style {
   box-sizing: border-box;
   border: solid 2px #424542;
   box-shadow: 2px 2px #e7dfe7, -2px -2px #e7dfe7, 2px -2px #e7dfe7,
@@ -263,17 +277,35 @@ div.ff-style {
   -webkit-border-radius: 7px;
   -moz-border-radius: 7px;
   border-radius: 7px;
+} */
+
+/* OPTION 3 - CUSTOM DESIGN TO MATCH THE MENUS */
+div.ff-style {
+  box-sizing: border-box;
+  border: solid 2px #424542;
+  box-shadow: 2px 2px #e7dfe7, -2px -2px #e7dfe7, 2px -2px #e7dfe7,
+    -2px 2px #e7dfe7, 0 -3px #9c9a9c, -3px 0 #7b757b, 0 3px #424542;
+  /* box-shadow: 3px 3px #008080, -3px -3px #008080, 3px -3px #008080,
+    -3px 3px #008080; */
+  padding: 10px 10px;
+
+  background-color: #002040;
+  border: 2px solid #008080;
+
+  -webkit-border-radius: 7px;
+  -moz-border-radius: 7px;
+  border-radius: 7px;
 }
 
 div.ff-style * {
-  color: #eff1ff;
+  /* color: #eff1ff;
   text-shadow: 2px 2px #212421, 1px 1px #212021;
   font-family: Verdana, sans-serif;
   /* CIRCLE BACK... Prefer this font, but it is considerably larger, so I will need to rework a decent amount of spacing/sizing...
   font-family: "Press Start 2P";
   */
-  font-size: 20px;
-  font-weight: normal;
+  /* font-size: 20px;
+  font-weight: normal; */ */
   margin: 3px 0;
 }
 
@@ -298,33 +330,61 @@ div.ff-style * {
 }
 
 #welcome-modal {
-  color: #eff1ff;
-  font-family: "Press Start 2P";
-  font-size: 20px;
-  background-color: #dfdfdf;
-  padding: 30px;
-  width: 65vw;
+  padding: 0px 30px 30px 30px;
+  width: 45vw;
   min-width: 650px;
-  min-height: 450px;
+  min-height: 500px;
   max-height: 750px;
   text-align: center;
   border-radius: 8px;
   position: fixed;
-  top: 55%;
+  top: 40%;
   transform: translateY(-50%);
   left: 0;
   right: 0;
   margin: 0 auto;
 }
 
-.rules {
-  font-size: 1.35rem;
+.sub-title > h1 {
+  color: #e7dfe7;
+  text-shadow: 5px 5px 0px #490702;
+  text-align: center;
+  font-family: "Press Start 2P";
+  font-size: 35px;
+  padding: 20px;
+}
+
+.sub-title > h1 > span {
+  line-height: 300%;
+}
+
+.rules > h3 {
+  /* font-size: 1.35rem; */
+  font-family: "Press Start 2P";
+  font-size: 30px;
+  margin-top: 10px;
+
+}
+
+a > button {
+  color: #e7dfe7;
+  text-shadow: 2px 2px 0px #008080;
+  font-family: "Press Start 2P";
+  /* border: 2px solid #e7dfe7; */
+
+  font-size: 18px;
+  font-weight: normal; 
+  margin: 3px;
+}
+
+a > button:hover {
+  color: #a06020;
+  text-shadow: 2px 2px 0px #bdbd7e;
 }
 
 .modal-button {
-  color: #eff1ff;
-  font-size: 1.25rem;
-  background-color: #000000;
+  color: #eff1ff; 
+  font-size: 1.25rem; 
   border-radius: 4px;
   width: 35%;
   height: 50px;
@@ -337,16 +397,16 @@ div.ff-style * {
 #message-modal {
   color: #eff1ff;
   text-shadow: 2px 2px #212421, 1px 1px #212021;
-  font-family: Verdana, sans-serif;
+  font-family: "Ubuntu Mono";
   font-size: 30px;
   line-height: 150%;
   font-weight: normal;
-  /* font-family: "Press Start 2P"; */
-  width: 45vw;
+
+  width: 55vw;
   min-width: 550px;
   height: 200px;
   position: fixed;
-  top: 25%;
+  top: 15%;
   transform: translateY(-20%);
   padding: 35px;
   text-align: center;
@@ -357,12 +417,6 @@ div.ff-style * {
 }
 
 #winner-modal {
-  color: #eff1ff;
-  text-shadow: 2px 2px #212421, 1px 1px #212021;
-  font-family: Verdana, sans-serif;
-
-  /* font-family: "Press Start 2P"; */
-  font-size: 20px;
   width: 45vw;
   min-width: 450px;
   height: 500px;
@@ -378,12 +432,21 @@ div.ff-style * {
 }
 
 #loser-modal {
-  color: #eff1ff;
-  text-shadow: 2px 2px #212421, 1px 1px #212021;
-  font-family: Verdana, sans-serif;
+  width: 45vw;
+  min-width: 450px;
+  height: 250px;
+  position: fixed;
+  top: 20%;
+  transform: translateY(-20%);
+  padding: 30px;
+  text-align: center;
+  border-radius: 8px;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+}
 
-  /* font-family: "Press Start 2P"; */
-  font-size: 20px;
+#combat-modal {
   width: 45vw;
   min-width: 450px;
   height: 250px;
