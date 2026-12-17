@@ -4,7 +4,13 @@
   "type": "module",
   "description": "The Boys: Supe-r Destruction. A vanilla JS, FF-style turn-based battler.",
   "scripts": {
+    "dev": "cf dev",
+    "start": "npx serve .",
     "test": "node --test",
-    "start": "npx serve ."
+    "deploy": "cf deploy"
+  },
+  "devDependencies": {
+    "cf": "^1.1.0",
+    "wrangler": "^4.175.0"
   }
 }

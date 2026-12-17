@@ -4,7 +4,7 @@
 
 The Boys: Supe-r Destruction is an RPG-style game with classic Final-Fantasy turn-based combat straight out of the '90s —— based on the hit comic book series and television show: The Boys. Follow a team of 8bit-ish rag-tag vigilantes as they combat super-powered individuals who abuse their powers. Battle to the top of Vought Tower and expose the truth about Vought, The Seven, and Compound-V!
 
-**Link to site:** https://tytysam.github.io/TheBoys_Supe-r_Destruction/
+**Play it:** https://theboys-supe-r-destruction.tylercsamuelson.workers.dev
 
 ### Game summary:
 
@@ -26,9 +26,17 @@ Fight your enemies, using The Boys strategically to deal damage, target weakness
 The game uses ES modules, so it needs to be served over HTTP. Double-clicking `index.html` (file://) won't work.
 
 ```sh
-npm start            # npx serve .   (or: python3 -m http.server)
-npm test             # battle-engine tests (node --test, no dependencies)
+npm install
+npm run dev          # Cloudflare dev server (same asset handling as production)
+npm start            # or any static server: npx serve . / python3 -m http.server
+npm test             # battle-engine tests (node --test)
 ```
+
+### Deployment
+
+Hosted on Cloudflare as an assets-only Worker (`cloudflare.config.ts` + `wrangler.config.ts`).
+Pushes to `master` deploy automatically via Workers Builds. To deploy by hand: `npm run deploy`.
+Anything that shouldn't be public (tests, tooling, docs) is listed in `.assetsignore`.
 
 Dev shortcuts: `level-one.html?debug=win` starts Translucent at 1 HP, and `?debug=lose` starts The Boys at 1 HP.
 

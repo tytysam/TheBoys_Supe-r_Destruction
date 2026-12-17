@@ -1,0 +1,17 @@
+# Everything in this repo is served as static assets EXCEPT what's listed here.
+# Keep tooling, tests and repo files private.
+node_modules
+.git
+.gitignore
+.assetsignore
+.wrangler
+.cloudflare
+tests
+package.json
+package-lock.json
+cloudflare.config.ts
+wrangler.config.ts
+*.md
+.DS_Store
+**/.DS_Store
+Battle Game Use Case Map (Basic)
