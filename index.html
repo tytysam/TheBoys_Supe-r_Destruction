@@ -5,23 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>The Boys — Supe-r Destruction</title>
     <link rel="stylesheet" href="css/index.css" />
-    <!--   Semantic-UI - Leveraging Semantic-UI in the initial planning + wireframing phase of my initial HTML build.
-      These Pieces of code are not designed by me and I do not claim to have coded them and should not be evaluated for grading etc   
-    -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.4.1/semantic.min.css"
-    />
-    <script defer src="js/index.js"></script>
+    <script type="module" src="js/title.js"></script>
   </head>
   <body>
-    <!-- AUDIO TO-PLAY ON-LOAD -->
-    <audio
-      type="audio/mpeg"
-      id="title-menu-song"
-      src="assets/audio/8bit-title-menu-audio.mp3"
-      loop
-    ></audio>
+    <!-- Title music: starts on the first click/keypress (browsers block autoplay) -->
+    <audio id="title-menu-song" src="assets/audio/8bit-title-menu-audio.mp3" loop></audio>
+    <button class="audio-toggle" id="audio-toggle" type="button" aria-pressed="false">♪ ON</button>
 
     <header>
       <div class="title-screen-container">

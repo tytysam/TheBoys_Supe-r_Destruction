@@ -1,399 +1,896 @@
-@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Ubuntu+Mono&display=swap");
-* {
-  /* font-family: "Press Start 2P"; */
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Ubuntu+Mono:wght@400;700&display=swap");
+
+/*
+//===========================================//
+==============      TOKENS     ==============
+//===========================================//
+*/
+
+:root {
+  --navy: #002040;
+  --navy-deep: #010040;
+  --teal: #008080;
+  --ink: #e7dfe7;
+  --ink-dim: #b8c4d6;
+  --blood: #490702;
+  --gold: #e0a040;
+  --gold-dark: #a06020;
+  --hp: #4cc76a;
+  --hp-warn: #e8c040;
+  --hp-danger: #e0483a;
+  --sp: #4aa3e8;
+  --pixel: "Press Start 2P", monospace;
+  --mono: "Ubuntu Mono", monospace;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html,
 body {
+  margin: 0;
   height: 100%;
+  background: #000;
+  color: var(--ink);
+  font-family: var(--mono);
 }
 
-/*  
+[hidden] {
+  display: none !important;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+}
+
+/* The FF-style panel (Option 3: custom design to match the menus) */
+.ff-style {
+  background-color: var(--navy);
+  border: 2px solid var(--teal);
+  border-radius: 7px;
+  box-shadow: 2px 2px var(--ink), -2px -2px var(--ink), 2px -2px var(--ink),
+    -2px 2px var(--ink), 0 -3px #9c9a9c, -3px 0 #7b757b, 0 3px #424542;
+}
+
+/*
 //===========================================//
-//===========================================//
-
-============   GAMEPLAY DISPLAY  ============
-
-//===========================================//
-//===========================================//
-*/
-
-.gameplay-container {
-  background-image: url("../assets/backgrounds/battle-background-2.png");
-  background-repeat: no-repeat;
-  background-position: top;
-  background-size: cover;
-  width: 100vw;
-  height: 90vh;
-}
-
-.enemy-stats-container {
-  margin: 25px auto;
-}
-
-.bad-guy-container {
-  position: absolute;
-  width: 40vw;
-  left: 0;
-}
-
-#bad-guy-1 {
-  position: relative;
-  margin-left: 50%;
-  padding-top: 250px;
-}
-
-#bad-guy-1 > img {
-  height: 150px;
-}
-
-.good-guy-container {
-  position: absolute;
-  width: 40vw;
-  right: 0;
-}
-
-#good-guy-1 {
-  position: relative;
-  padding: 135px 100px 0px 0px;
-  margin-right: 20px;
-}
-
-#good-guy-1 > img {
-  height: 100px;
-}
-
-#good-guy-2 {
-  position: relative;
-  padding: 15px 125px 0px 0px;
-  margin-right: 20px;
-}
-
-#good-guy-2 > img {
-  height: 100px;
-}
-
-#good-guy-3 {
-  position: relative;
-  padding: 15px 125px 0px 0px;
-  margin-right: 20px;
-}
-
-#good-guy-3 > img {
-  height: 100px;
-}
-
-#good-guy-4 {
-  position: relative;
-  padding: 15px 125px 0px 0px;
-}
-
-#good-guy-4 > img {
-  height: 100px;
-}
-
-/*  
-//===========================================//
-//===========================================//
-
-==============  CONTROL PANEL  ==============
-
-//===========================================//
+==============     LAYOUT      ==============
 //===========================================//
 */
 
-footer {
-  position: fixed;
-  bottom: 0;
-  width: 100%;
+.battle-screen {
+  height: 100vh;
+  height: 100dvh;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  gap: 10px;
+  padding: 8px 8px 10px;
 }
 
-.player-controls-container {
+/*
+//===========================================//
+==============   BATTLEFIELD   ==============
+//===========================================//
+*/
+
+.battlefield {
+  position: relative;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: auto minmax(0, 1fr);
+  background: url("../assets/backgrounds/battle-background-2.png") center / cover no-repeat;
+  image-rendering: pixelated;
+  border-radius: 7px;
+  overflow: hidden;
+}
+
+.battlefield-top {
+  grid-column: 1 / -1;
   display: flex;
+  align-items: center;
   justify-content: space-between;
+  gap: 8px;
+  padding: 8px;
+  font-family: var(--pixel);
+  font-size: clamp(8px, 0.8vw, 11px);
 }
 
-.enemy-stats-container {
-  width: 20%;
-  min-width: 300px;
-  height: 200px;
-  margin: 0 3px 0 3px;
-  text-align: center;
+.floor-tag {
+  padding: 6px 8px;
+  background: rgba(0, 32, 64, 0.85);
+  border: 2px solid var(--teal);
+  border-radius: 4px;
+  text-shadow: 2px 2px 0 var(--blood);
+  white-space: nowrap;
 }
 
-.enemy-stats-container > h2 {
-  padding: 50px 0px 10px 0px;
-  /* Use to adjust the vertical alignment of Enemy Name + HP */
+.turn-strip {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
-.player-action-container {
-  width: 25%;
-  min-width: 300px;
-  height: 200px;
-  margin: 0 2px 0 2px;
-  text-align: center;
+.turn-chip {
+  padding: 5px 7px;
+  background: rgba(0, 32, 64, 0.85);
+  border: 2px solid var(--teal);
+  border-radius: 4px;
+  transition: opacity 0.2s, background 0.2s;
 }
 
-#btn-action-1 {
-  min-width: 60%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
+.turn-chip + .turn-chip::before {
+  content: "›";
+  margin-right: 6px;
+  margin-left: -2px;
+  opacity: 0.5;
 }
 
-#btn-action-2 {
-  min-width: 60%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
+.turn-chip.done {
+  opacity: 0.45;
 }
 
-#btn-action-3 {
-  min-width: 60%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
+.turn-chip.ko {
+  opacity: 0.3;
+  text-decoration: line-through;
 }
 
-#btn-heal-1 {
-  min-width: 15%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
+.turn-chip.enemy {
+  border-color: var(--hp-danger);
 }
 
-#btn-heal-2 {
-  min-width: 15%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
+.turn-chip.active {
+  background: var(--gold-dark);
+  border-color: var(--gold);
+  opacity: 1;
 }
 
-#btn-heal-3 {
-  min-width: 15%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
+.audio-toggle {
+  padding: 6px 8px;
+  font-family: var(--pixel);
+  font-size: inherit;
+  background: rgba(0, 32, 64, 0.85);
+  border: 2px solid var(--teal);
+  border-radius: 4px;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
-#btn-heal-4 {
-  min-width: 15%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
-  border-radius: 7px;
+.audio-toggle[aria-pressed="false"] {
+  opacity: 0.6;
 }
 
-.player-stats-container {
-  width: 55%;
-  min-width: 710px;
-  height: 200px;
-  margin: 0 3px 0 3px;
-}
-
-.char-container {
-  min-width: 100%;
-  position: relative;
-  text-align: right;
-  padding-top: 12px;
-  /* Use to adjust the vertical alignment of Character Name + HP + SP */
-  text-overflow: clip;
-}
-
-.char-container > h2 {
-  position: relative;
-  display: inline;
-}
-
-.char-container > h2 > span {
-  position: relative;
-  padding-right: 50px;
-  padding-left: 75px;
-  /* Use to adjust the horizontal spacing of Character Name + HP + SP */
-}
-
-/* OPTION 1 - CLASSIC 8-BIT FF COLORS */
-/* div.ff-style {
-  box-sizing: border-box;
-  border: solid 2px #424542;
-  box-shadow: 2px 2px #e7dfe7, -2px -2px #e7dfe7, 2px -2px #e7dfe7,
-    -2px 2px #e7dfe7, 0 -3px #9c9a9c, -3px 0 #7b757b, 0 3px #424542;
-  padding: 10px 10px;
-
-  background: #04009d;
-  background: -moz-linear-gradient(top, #04009d 0%, #06004d 100%);
-  background: -webkit-gradient(
-    linear,
-    left top,
-    left bottom,
-    color-stop(0%, #04009d),
-    color-stop(100%, #06004d)
-  );
-  background: -webkit-linear-gradient(top, #04009d 0%, #06004d 100%);
-  background: -o-linear-gradient(top, #04009d 0%, #06004d 100%);
-  background: -ms-linear-gradient(top, #04009d 0%, #06004d 100%);
-  background: linear-gradient(to bottom, #04009d 0%, #06004d 100%);
-
-  -webkit-border-radius: 7px;
-  -moz-border-radius: 7px;
-  border-radius: 7px;
-} */
-
-/* OPTION 2 - CUSTOM 8-BIT THE BOYS COLORS */
-div.ff-style {
-  box-sizing: border-box;
-  border: solid 2px #424542;
-  box-shadow: 2px 2px #e7dfe7, -2px -2px #e7dfe7, 2px -2px #e7dfe7,
-    -2px 2px #e7dfe7, 0 -3px #9c9a9c, -3px 0 #7b757b, 0 3px #424542;
-  padding: 10px 10px;
-
-  background: #666666;
-  background: -moz-linear-gradient(top, #666666 0%, #232323 100%);
-  background: -webkit-gradient(
-    linear,
-    left top,
-    left bottom,
-    color-stop(0%, #666666),
-    color-stop(100%, #232323)
-  );
-  background: -webkit-linear-gradient(top, #666666 0%, #232323 100%);
-  background: -o-linear-gradient(top, #666666 0%, #232323 100%);
-  background: -ms-linear-gradient(top, #666666 0%, #232323 100%);
-  background: linear-gradient(to bottom, #666666 0%, #232323 100%);
-
-  -webkit-border-radius: 7px;
-  -moz-border-radius: 7px;
-  border-radius: 7px;
-}
-
-div.ff-style * {
-  color: #eff1ff;
-  text-shadow: 2px 2px #212421, 1px 1px #212021;
-  font-family: Verdana, sans-serif;
-  /* CIRCLE BACK... Prefer this font, but it is considerably larger, so I will need to rework a decent amount of spacing/sizing...
-  font-family: "Press Start 2P";
-  */
-  font-size: 20px;
-  font-weight: normal;
-  margin: 3px 0;
-}
-
-/*  
-//===========================================//
-//===========================================//
-
-==============      MODALS     ==============
-
-//===========================================//
-//===========================================//
-*/
-
-.modal {
+.enemy-side {
   display: flex;
   align-items: center;
   justify-content: center;
+  padding-bottom: 4vh;
 }
 
-.modal.closed {
-  display: none;
+.party-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0;
+  padding-right: 10%;
 }
 
-#welcome-modal {
-  color: #eff1ff;
-  font-family: "Press Start 2P";
-  font-size: 20px;
-  background-color: #dfdfdf;
-  padding: 30px;
-  width: 65vw;
-  min-width: 650px;
-  min-height: 450px;
-  max-height: 750px;
-  text-align: center;
-  border-radius: 8px;
+/* FF-style diagonal stagger */
+.party-side .sprite:nth-child(2) { margin-right: 2.5vw; }
+.party-side .sprite:nth-child(3) { margin-right: 5vw; }
+.party-side .sprite:nth-child(4) { margin-right: 7.5vw; }
+
+/*
+//===========================================//
+==============     SPRITES     ==============
+//===========================================//
+*/
+
+.sprite {
+  position: relative;
+  transition: translate 0.25s ease, filter 0.3s, opacity 0.3s;
+}
+
+.sprite img {
+  display: block;
+  image-rendering: pixelated;
+  filter: drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
+}
+
+.enemy-sprite img {
+  height: clamp(100px, 27vh, 260px);
+}
+
+.party-side .sprite img {
+  height: clamp(52px, 11.5vh, 120px);
+}
+
+/* Translucent: he's... translucent */
+.supe-translucent img {
+  animation: shimmer 4s ease-in-out infinite;
+}
+
+@keyframes shimmer {
+  0%, 100% { opacity: 0.9; }
+  50% { opacity: 0.55; }
+}
+
+/* Whose turn is it? They step forward and glow */
+.party-side .sprite.active {
+  translate: -2.2vw 0;
+}
+
+.sprite.active img {
+  filter: drop-shadow(0 0 6px var(--gold)) drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
+}
+
+.sprite.hit {
+  animation: shake 0.35s;
+}
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-6px); }
+  40% { transform: translateX(6px); }
+  60% { transform: translateX(-4px); }
+  80% { transform: translateX(4px); }
+}
+
+.sprite.ko {
+  filter: grayscale(1);
+  opacity: 0.35;
+}
+
+.sprite.ko img {
+  animation: none;
+}
+
+/* Floating numbers */
+.floaters {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.floater {
+  position: absolute;
+  left: 50%;
+  top: 20%;
+  translate: -50% 0;
+  font-family: var(--pixel);
+  font-size: clamp(12px, 1.4vw, 20px);
+  white-space: nowrap;
+  text-shadow: 2px 2px 0 #000, -1px -1px 0 #000;
+  animation: float-up 1.1s ease-out forwards;
+}
+
+.floater.damage { color: #ff7a6a; }
+.floater.heal { color: #7cf09a; }
+.floater.miss { color: #d0d0d0; }
+.floater.sp { color: #8cc8ff; font-size: clamp(9px, 0.9vw, 13px); top: 55%; }
+
+@keyframes float-up {
+  0% { opacity: 0; transform: translateY(8px) scale(0.8); }
+  15% { opacity: 1; transform: translateY(0) scale(1.15); }
+  30% { transform: translateY(-4px) scale(1); }
+  100% { opacity: 0; transform: translateY(-40px); }
+}
+
+/*
+//===========================================//
+==============   DIALOG BOX    ==============
+//===========================================//
+*/
+
+.dialog {
+  position: relative;
+  height: calc(3 * 1.4em + 24px);
+  overflow-y: auto;
+  padding: 12px 70px 12px 18px;
+  font-size: clamp(16px, 1.6vw, 22px);
+  line-height: 1.4;
+}
+
+.dialog.waiting {
+  cursor: pointer;
+}
+
+.dialog-text {
+  margin: 0;
+  white-space: pre-line;
+  text-shadow: 2px 2px 1px var(--navy-deep);
+  font-weight: 700;
+}
+
+.dialog-next {
+  position: absolute;
+  right: 18px;
+  bottom: 10px;
+  color: var(--gold);
+  visibility: hidden;
+}
+
+.dialog-next.visible {
+  visibility: visible;
+  animation: blink 0.8s steps(2) infinite;
+}
+
+@keyframes blink {
+  50% { opacity: 0; }
+}
+
+.log-toggle {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 4px 6px;
+  font-family: var(--pixel);
+  font-size: 9px;
+  background: transparent;
+  border: 2px solid var(--teal);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.log-toggle:hover,
+.log-toggle[aria-expanded="true"] {
+  background: var(--teal);
+}
+
+.battle-log {
   position: fixed;
-  top: 55%;
-  transform: translateY(-50%);
-  left: 0;
-  right: 0;
-  margin: 0 auto;
+  top: 10px;
+  right: 10px;
+  z-index: 50;
+  width: min(420px, calc(100vw - 20px));
+  max-height: 55vh;
+  overflow: auto;
+  padding: 12px 16px;
 }
 
-.rules {
-  font-size: 1.35rem;
+.battle-log h2 {
+  margin: 0 0 8px;
+  font-family: var(--pixel);
+  font-size: 11px;
+}
+
+.battle-log ol {
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 15px;
+  white-space: pre-line;
+}
+
+.battle-log li + li {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed rgba(0, 128, 128, 0.5);
+}
+
+/*
+//===========================================//
+==============       HUD       ==============
+//===========================================//
+*/
+
+.hud {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.6fr);
+  gap: 10px;
+}
+
+.panel {
+  padding: 12px 14px;
+  min-width: 0;
+}
+
+.panel h2 {
+  margin: 0 0 8px;
+  font-family: var(--pixel);
+  font-size: clamp(10px, 1vw, 14px);
+  font-weight: normal;
+  text-shadow: 3px 3px 0 var(--blood);
+}
+
+/* Bars */
+.bar {
+  position: relative;
+  height: 10px;
+  background: #0b0f1a;
+  border: 1px solid #3b4a66;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  width: 100%;
+  background: var(--hp);
+  transition: width 0.45s ease, background 0.3s;
+}
+
+.bar.warn > span { background: var(--hp-warn); }
+.bar.danger > span { background: var(--hp-danger); }
+.bar.sp-bar > span { background: var(--sp); }
+
+/* Enemy panel */
+.enemy-name {
+  font-size: clamp(12px, 1.3vw, 18px) !important;
+}
+
+.enemy-panel .hp-bar {
+  height: 14px;
+}
+
+.enemy-hp-text {
+  margin-top: 4px;
+  font-family: var(--pixel);
+  font-size: clamp(9px, 0.85vw, 12px);
+  text-align: right;
+}
+
+.badges {
+  display: flex;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.badge {
+  padding: 3px 6px;
+  font-family: var(--pixel);
+  font-size: 9px;
+  border-radius: 3px;
+  cursor: help;
+}
+
+.badge.armored {
+  background: #3b4a66;
+  border: 1px solid var(--ink-dim);
+}
+
+.intel {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  font-size: clamp(14px, 1.2vw, 17px);
+}
+
+.intel-label {
+  flex: none;
+  padding: 2px 5px;
+  font-family: var(--pixel);
+  font-size: 9px;
+  color: var(--navy);
+  background: var(--ink-dim);
+  border-radius: 3px;
+}
+
+.intel-text {
+  color: var(--ink-dim);
+}
+
+.intel-text.known {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+.enemy-panel.intel-flash {
+  animation: intel-flash 1.2s ease-out;
+}
+
+@keyframes intel-flash {
+  0% { box-shadow: 0 0 0 4px var(--gold), 0 0 24px var(--gold); }
+  100% { box-shadow: 2px 2px var(--ink), -2px -2px var(--ink), 2px -2px var(--ink), -2px 2px var(--ink); }
+}
+
+/* Command panel */
+.command-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.command-panel.locked .command-title {
+  opacity: 0.7;
+}
+
+.command-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  height: 2.2em; /* fixed even when the title is empty */
+  margin-bottom: 6px;
+}
+
+.command-head .command-title {
+  margin: 0;
+}
+
+.command-back {
+  flex: none;
+  padding: 3px 6px;
+  font-family: var(--pixel);
+  font-size: clamp(8px, 0.75vw, 10px);
+  color: var(--ink-dim);
+  background: transparent;
+  border: 2px solid var(--teal);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.command-back:hover,
+.command-back:focus-visible {
+  outline: none;
+  color: var(--gold);
+  background: rgba(0, 128, 128, 0.22);
+}
+
+.command-back span {
+  opacity: 0.6;
+}
+
+/* Fixed size in every state (moves, targets, locked) so the HUD never resizes the
+   battlefield. 4 rows = 3 moves + Catch Breath, or up to 4 heal targets. */
+.command-list {
+  --cmd-row: clamp(28px, 3.4vh, 34px);
+  display: grid;
+  grid-template-rows: repeat(4, var(--cmd-row));
+  gap: 3px;
+}
+
+.command {
+  min-width: 0;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px 6px 22px;
+  position: relative;
+  font-family: var(--pixel);
+  font-size: clamp(9px, 0.95vw, 13px);
+  text-align: left;
+  text-shadow: 2px 2px 0 var(--teal);
+  background: transparent;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.command:hover,
+.command:focus-visible {
+  outline: none;
+  border-color: var(--teal);
+  background: rgba(0, 128, 128, 0.22);
+}
+
+.command:hover::before,
+.command:focus-visible::before {
+  content: "▶";
+  position: absolute;
+  left: 6px;
+  color: var(--gold);
+  text-shadow: none;
+}
+
+.command-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.command-meta {
+  flex: none;
+  font-size: 0.8em;
+  color: var(--ink-dim);
+  text-shadow: none;
+}
+
+.command[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.command.exploit .command-name {
+  color: var(--gold);
+  animation: exploit-glow 1.2s ease-in-out infinite;
+}
+
+.command .star {
+  margin-right: 6px;
+  font-family: system-ui, sans-serif;
+  font-size: 1.3em;
+  line-height: 1;
+}
+
+@keyframes exploit-glow {
+  50% { text-shadow: 0 0 8px var(--gold), 2px 2px 0 var(--blood); }
+}
+
+.command.rest {
+  font-size: clamp(8px, 0.8vw, 11px);
+  color: var(--ink-dim);
+}
+
+.command.nope {
+  animation: shake 0.3s;
+}
+
+.command-help {
+  --help-lines: 4;
+  margin: 8px 0 0;
+  height: calc(var(--help-lines) * 1.35em + 8px);
+  overflow-y: auto;
+  padding-top: 8px;
+  border-top: 1px dashed rgba(0, 128, 128, 0.6);
+  font-size: clamp(13px, 1.05vw, 16px);
+  line-height: 1.35;
+  color: var(--ink-dim);
+  white-space: pre-line;
+}
+
+.command-panel.locked .command-help {
+  visibility: hidden;
+}
+
+/* Party panel */
+.party-panel {
+  display: grid;
+  align-content: center;
+  gap: 4px;
+}
+
+.party-row {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1.3fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  border-left: 4px solid transparent;
+  border-radius: 4px;
+  transition: background 0.2s, opacity 0.3s;
+}
+
+.party-row.active {
+  background: rgba(160, 96, 32, 0.28);
+  border-left-color: var(--gold);
+}
+
+.party-row.ko {
+  opacity: 0.4;
+}
+
+.party-row.ko .party-name::after {
+  content: "KO";
+  margin-left: 6px;
+  font-size: 0.75em;
+  color: var(--hp-danger);
+}
+
+.party-name {
+  font-family: var(--pixel);
+  font-size: clamp(9px, 0.95vw, 13px);
+  text-shadow: 2px 2px 0 var(--blood);
+  white-space: nowrap;
+}
+
+.stat {
+  display: grid;
+  grid-template-columns: auto minmax(30px, 1fr) auto;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--pixel);
+  font-size: clamp(8px, 0.75vw, 10px);
+}
+
+.stat-label {
+  color: var(--ink-dim);
+}
+
+.stat-text {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/*
+//===========================================//
+==============      MODALS     ==============
+//===========================================//
+*/
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(0, 0, 0, 0.6);
+}
+
+.modal {
+  width: min(720px, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 24px 30px;
+  text-align: center;
+}
+
+.modal p {
+  font-size: clamp(16px, 1.5vw, 20px);
+  font-weight: 700;
+  line-height: 1.4;
+  text-shadow: 2px 2px 1px var(--navy-deep);
+}
+
+.modal-title {
+  margin: 6px 0 16px;
+  font-family: var(--pixel);
+  font-size: clamp(18px, 2.6vw, 32px);
+  font-weight: normal;
+  line-height: 1.5;
+  text-shadow: 4px 4px 0 var(--blood);
+}
+
+.modal-subtitle {
+  margin: 20px 0 8px;
+  font-family: var(--pixel);
+  font-size: 13px;
+  font-weight: normal;
+  color: var(--gold);
+}
+
+.how-to {
+  margin: 0 auto;
+  padding-left: 1.2em;
+  max-width: 600px;
+  text-align: left;
+  font-size: clamp(15px, 1.3vw, 18px);
+  line-height: 1.4;
+}
+
+.how-to li + li {
+  margin-top: 6px;
+}
+
+.controls-hint {
+  font-size: 14px !important;
+  color: var(--ink-dim);
 }
 
 .modal-button {
-  color: #eff1ff;
-  font-size: 1.25rem;
-  background-color: #000000;
-  border-radius: 4px;
-  width: 35%;
-  height: 50px;
-  min-width: 60%;
-  padding: 5px 0px 5px 0px;
-  background-color: transparent;
+  display: inline-block;
+  margin: 8px 6px 0;
+  padding: 12px 18px;
+  font-family: var(--pixel);
+  font-size: clamp(11px, 1.1vw, 15px);
+  color: var(--ink);
+  text-decoration: none;
+  text-shadow: 2px 2px 0 var(--teal);
+  background: transparent;
+  border: 2px solid var(--teal);
   border-radius: 7px;
+  cursor: pointer;
 }
 
-#message-modal {
-  color: #eff1ff;
-  text-shadow: 2px 2px #212421, 1px 1px #212021;
-  font-family: Verdana, sans-serif;
-  font-size: 30px;
-  line-height: 150%;
-  font-weight: normal;
-  /* font-family: "Press Start 2P"; */
-  width: 45vw;
-  min-width: 550px;
-  height: 200px;
-  position: fixed;
-  top: 25%;
-  transform: translateY(-20%);
-  padding: 35px;
-  text-align: center;
-  border-radius: 8px;
-  left: 0;
-  right: 0;
-  margin: 20px auto;
+.modal-button:hover,
+.modal-button:focus-visible {
+  outline: none;
+  color: var(--gold);
+  text-shadow: 2px 2px 0 #3b2a10;
+  background: rgba(0, 128, 128, 0.22);
 }
 
-#winner-modal {
-  color: #eff1ff;
-  text-shadow: 2px 2px #212421, 1px 1px #212021;
-  font-family: Verdana, sans-serif;
-
-  /* font-family: "Press Start 2P"; */
-  font-size: 20px;
-  width: 45vw;
-  min-width: 450px;
-  height: 500px;
-  position: fixed;
-  top: 20%;
-  transform: translateY(-20%);
-  padding: 30px;
-  text-align: center;
-  border-radius: 8px;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
+.victory-art {
+  display: block;
+  width: 100%;
+  max-height: 32vh;
+  object-fit: contain;
+  image-rendering: pixelated;
 }
 
-#loser-modal {
-  color: #eff1ff;
-  text-shadow: 2px 2px #212421, 1px 1px #212021;
-  font-family: Verdana, sans-serif;
+.stats {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: center;
+  gap: 6px 18px;
+  margin: 16px auto;
+  font-size: 16px;
+  text-align: left;
+}
 
-  /* font-family: "Press Start 2P"; */
-  font-size: 20px;
-  width: 45vw;
-  min-width: 450px;
-  height: 250px;
-  position: fixed;
-  top: 20%;
-  transform: translateY(-20%);
-  padding: 30px;
-  text-align: center;
-  border-radius: 8px;
-  left: 0;
-  right: 0;
-  margin: 0 auto;
+.stats dt {
+  font-family: var(--pixel);
+  font-size: 10px;
+  color: var(--ink-dim);
+  align-self: center;
+}
+
+.stats dd {
+  margin: 0;
+  font-weight: 700;
+}
+
+.stats dd.yes { color: var(--gold); }
+.stats dd.no { color: var(--ink-dim); }
+
+.teaser {
+  font-family: var(--pixel);
+  font-size: 11px !important;
+  color: var(--gold);
+  animation: blink 1.6s steps(2) infinite;
+}
+
+/*
+//===========================================//
+==============   RESPONSIVE    ==============
+//===========================================//
+*/
+
+@media (max-width: 1180px) {
+  .battle-screen {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: minmax(380px, 1fr) auto auto;
+  }
+  .hud {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  }
+  .party-panel {
+    grid-column: 1 / -1;
+  }
+  .dialog {
+    height: calc(4 * 1.4em + 24px);
+  }
+  .party-side .sprite img {
+    height: clamp(52px, 8.5vh, 110px);
+  }
+}
+
+@media (max-width: 640px) {
+  .battle-screen {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: 45vh auto auto;
+  }
+  .hud,
+  .party-panel {
+    grid-template-columns: 1fr;
+  }
+  .battlefield-top .floor-tag {
+    display: none;
+  }
+  .dialog {
+    height: calc(5 * 1.4em + 24px);
+    font-size: 15px;
+  }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .battle-screen {
+    height: auto;
+    min-height: 100dvh;
+    grid-template-rows: 70vh auto auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
