@@ -21,11 +21,30 @@ You control The Boys — each character has three core actions and unique core s
 
 Fight your enemies, using The Boys strategically to deal damage, target weaknesses, and keep one another alive. As long as they stay alive, each member of The Boys will get to choose an action before their opponent responds. Use the three action buttons to choose from each of the characters' three character-specific actions. Each character gets a single action, and then it becomes the next character's turn. After all members of The Boys have acted, their opponent will respond. Try not to get melted by eye-beams or something. If you make it through your battle, you'll have the opportunity to proceed further up Vought Tower. Defeat enough Supes, and maybe you'll even get to face off against Homelander himself...
 
+### Running it locally
+
+The game uses ES modules, so it needs to be served over HTTP. Double-clicking `index.html` (file://) won't work.
+
+```sh
+npm start            # npx serve .   (or: python3 -m http.server)
+npm test             # battle-engine tests (node --test, no dependencies)
+```
+
+Dev shortcuts: `level-one.html?debug=win` starts Translucent at 1 HP, and `?debug=lose` starts The Boys at 1 HP.
+
+### Project layout
+
+- `js/data/`: characters, moves, Supes and balance numbers (pure data, so this is where to tune or add floors)
+- `js/engine/battle.js`: the turn-based battle engine (no DOM, fully tested)
+- `js/ui/`: dialog box, HUD, audio and keyboard controls
+- `js/main.js`: wires the engine to the battle screen
+
 ### Technologies used:
 
 - HTML
 - CSS: Flexbox, modals, animations, and gradients
-- JavaScript: loops, math methods/randomization, array methods, asynchronous calls, constructor functions, combined datatypes, event listeners, callback functions, DOM manipulation
+- JavaScript (ES modules, no build step): a data-driven battle engine that emits an event stream, async/await playback for animations and a queued dialog box, event listeners, DOM manipulation
+- Node's built-in test runner for the engine
 
 ---
 

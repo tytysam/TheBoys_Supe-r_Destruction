@@ -1,0 +1,354 @@
+// =======================================================================================
+//  HUD: everything on screen except the dialog box: sprites, HP/SP bars, the enemy +
+//  intel panel, the turn-order strip, and the command menu (moves / target picker).
+//  The HUD keeps its own copy of HP/SP/KO so it can animate event by event, even though
+//  the engine state has already jumped to the end of the turn.
+// =======================================================================================
+
+import { BALANCE } from "../data/balance.js";
+import { ENEMY } from "../engine/battle.js";
+
+const $ = (id) => document.getElementById(id);
+const el = (tag, className, text) => {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+};
+
+export function createHud() {
+  const units = new Map(); // id -> { name, short, hp, maxHp, sp, maxSp, ko, sprite, row }
+  let order = []; // party ids in turn order
+
+  const commandList = $("command-list");
+  const commandHelp = $("command-help");
+  const commandTitle = $("command-title");
+  const commandBack = $("command-back");
+
+  // -------------------------------------------------------------------------------------
+  //  BUILD
+  // -------------------------------------------------------------------------------------
+
+  function build(state) {
+    units.clear();
+    order = state.party.map((m) => m.id);
+
+    // Enemy sprite + panel
+    const enemySide = $("enemy-side");
+    enemySide.replaceChildren();
+    const enemySprite = makeSprite(ENEMY, state.enemy.def.sprite, state.enemy.name);
+    enemySprite.classList.add("enemy-sprite", `supe-${state.enemy.def.id}`);
+    enemySide.append(enemySprite);
+    $("enemy-name").textContent = state.enemy.name.toUpperCase();
+    $("floor-number").textContent = state.enemy.def.floor;
+
+    const badges = $("enemy-badges");
+    badges.replaceChildren();
+    if (state.enemy.armor < 1) {
+      const badge = el("span", "badge armored", "ARMORED");
+      badge.title = `Takes ${Math.round(state.enemy.armor * 100)}% damage from normal attacks`;
+      badges.append(badge);
+    }
+    setIntel(null);
+
+    units.set(ENEMY, {
+      name: state.enemy.name,
+      short: state.enemy.name,
+      hp: state.enemy.hp,
+      maxHp: state.enemy.maxHp,
+      ko: false,
+      sprite: enemySprite,
+      hpBar: $("enemy-hp-bar"),
+      hpText: $("enemy-hp-text"),
+    });
+
+    // Party sprites + rows
+    const partySide = $("party-side");
+    const partyPanel = $("party-panel");
+    partySide.replaceChildren();
+    partyPanel.replaceChildren();
+    for (const member of state.party) {
+      const sprite = makeSprite(member.id, member.def.sprite, member.name);
+      partySide.append(sprite);
+
+      const row = el("div", "party-row");
+      row.dataset.unit = member.id;
+      const name = el("span", "party-name", member.short.toUpperCase());
+      const hp = makeStat("HP");
+      const sp = makeStat("SP", "sp-bar");
+      row.append(name, hp.wrap, sp.wrap);
+      partyPanel.append(row);
+
+      units.set(member.id, {
+        name: member.name,
+        short: member.short,
+        hp: member.hp,
+        maxHp: member.maxHp,
+        sp: member.sp,
+        maxSp: member.maxSp,
+        ko: member.hp <= 0,
+        sprite,
+        row,
+        hpBar: hp.bar,
+        hpText: hp.text,
+        spBar: sp.bar,
+        spText: sp.text,
+      });
+    }
+
+    // Turn order strip
+    const strip = $("turn-strip");
+    strip.replaceChildren();
+    for (const id of [...order, ENEMY]) {
+      const chip = el("li", "turn-chip", units.get(id).short.toUpperCase());
+      chip.dataset.unit = id;
+      if (id === ENEMY) chip.classList.add("enemy");
+      strip.append(chip);
+    }
+
+    for (const [id, unit] of units) {
+      paintHp(id);
+      if (unit.maxSp) paintSp(id);
+      setKO(id, unit.ko);
+    }
+  }
+
+  function makeSprite(id, src, name) {
+    const sprite = el("div", "sprite");
+    sprite.dataset.unit = id;
+    const img = el("img");
+    img.src = src;
+    img.alt = name;
+    sprite.append(img, el("div", "floaters"));
+    return sprite;
+  }
+
+  function makeStat(label, extra = "") {
+    const wrap = el("div", "stat");
+    const bar = el("div", `bar ${extra}`);
+    bar.append(el("span"));
+    const text = el("span", "stat-text");
+    wrap.append(el("span", "stat-label", label), bar, text);
+    return { wrap, bar, text };
+  }
+
+  // -------------------------------------------------------------------------------------
+  //  STATS
+  // -------------------------------------------------------------------------------------
+
+  function paintHp(id) {
+    const u = units.get(id);
+    const pct = u.maxHp ? u.hp / u.maxHp : 0;
+    u.hpBar.firstElementChild.style.width = `${pct * 100}%`;
+    u.hpBar.classList.toggle("warn", pct <= BALANCE.hpWarn && pct > BALANCE.hpDanger);
+    u.hpBar.classList.toggle("danger", pct <= BALANCE.hpDanger);
+    u.hpText.textContent = `${u.hp}/${u.maxHp}`;
+  }
+
+  function paintSp(id) {
+    const u = units.get(id);
+    u.spBar.firstElementChild.style.width = `${(u.sp / u.maxSp) * 100}%`;
+    u.spText.textContent = `${u.sp}/${u.maxSp}`;
+  }
+
+  function setHp(id, hp) {
+    units.get(id).hp = hp;
+    paintHp(id);
+  }
+
+  function setSp(id, sp) {
+    units.get(id).sp = sp;
+    paintSp(id);
+  }
+
+  function setKO(id, ko) {
+    const u = units.get(id);
+    u.ko = ko;
+    u.sprite.classList.toggle("ko", ko);
+    u.row?.classList.toggle("ko", ko);
+    document
+      .querySelector(`.turn-chip[data-unit="${id}"]`)
+      ?.classList.toggle("ko", ko);
+  }
+
+  // Floating "-55" / "+100" / "MISS" over a sprite
+  function float(id, text, kind) {
+    const u = units.get(id);
+    const node = el("span", `floater ${kind}`, text);
+    u.sprite.querySelector(".floaters").append(node);
+    node.addEventListener("animationend", () => node.remove());
+    if (kind === "damage") {
+      u.sprite.classList.remove("hit");
+      void u.sprite.offsetWidth; // restart the shake animation
+      u.sprite.classList.add("hit");
+    }
+  }
+
+  function setIntel(summary) {
+    const text = $("intel-text");
+    text.textContent = summary ?? "???";
+    text.classList.toggle("known", Boolean(summary));
+    if (summary) {
+      const panel = $("enemy-panel");
+      panel.classList.remove("intel-flash");
+      void panel.offsetWidth;
+      panel.classList.add("intel-flash");
+    }
+  }
+
+  // -------------------------------------------------------------------------------------
+  //  TURNS
+  // -------------------------------------------------------------------------------------
+
+  function setActive(actorId) {
+    for (const [id, u] of units) {
+      const active = id === actorId;
+      u.sprite.classList.toggle("active", active);
+      u.row?.classList.toggle("active", active);
+    }
+    // Turn strip: everyone before the actor has gone this round
+    const idx = actorId === ENEMY ? order.length : order.indexOf(actorId);
+    for (const chip of document.querySelectorAll(".turn-chip")) {
+      const chipIdx =
+        chip.dataset.unit === ENEMY ? order.length : order.indexOf(chip.dataset.unit);
+      chip.classList.toggle("active", chipIdx === idx);
+      chip.classList.toggle("done", chipIdx < idx);
+    }
+  }
+
+  // -------------------------------------------------------------------------------------
+  //  COMMAND MENU
+  // -------------------------------------------------------------------------------------
+
+  function lockMenu(title = "") {
+    commandTitle.textContent = title;
+    commandBack.hidden = true;
+    commandList.replaceChildren();
+    commandHelp.textContent = "";
+    $("command-panel").classList.add("locked");
+  }
+
+  function menuButton(label, meta, { disabled = false, extraClass = "" } = {}) {
+    const btn = el("button", `command ${extraClass}`);
+    btn.type = "button";
+    btn.setAttribute("role", "menuitem");
+    if (disabled) btn.setAttribute("aria-disabled", "true");
+    btn.append(el("span", "command-name", label));
+    if (meta) btn.append(el("span", "command-meta", meta));
+    return btn;
+  }
+
+  function wireHelp(btn, text) {
+    const show = () => {
+      commandHelp.textContent = text;
+    };
+    btn.addEventListener("mouseenter", show);
+    btn.addEventListener("focus", show);
+  }
+
+  function showMoves(actor, moves, onPick) {
+    $("command-panel").classList.remove("locked");
+    commandTitle.textContent = `${actor.short.toUpperCase()}'S TURN`;
+    commandBack.hidden = true;
+    commandList.replaceChildren();
+
+    moves.forEach((move, i) => {
+      const btn = menuButton(
+        `${i + 1}. ${move.name}`,
+        move.cost ? `${move.cost} SP` : "FREE",
+        {
+          disabled: !move.available,
+          extraClass: [move.exploit && "exploit", move.kind === "rest" && "rest"]
+            .filter(Boolean)
+            .join(" "),
+        }
+      );
+      if (move.exploit) {
+        const name = btn.firstElementChild;
+        name.replaceChildren(`${i + 1}. `, el("span", "star", "★"), move.name);
+      }
+      wireHelp(btn, describeMove(move));
+      btn.addEventListener("click", () => {
+        if (!move.available) {
+          commandHelp.textContent = move.reason;
+          btn.classList.remove("nope");
+          void btn.offsetWidth;
+          btn.classList.add("nope");
+          return;
+        }
+        onPick(move);
+      });
+      commandList.append(btn);
+    });
+
+    focusFirst();
+  }
+
+  function showTargets(move, targets, onPick, onBack) {
+    commandTitle.textContent = `${move.name.toUpperCase()}: WHO?`;
+    commandList.replaceChildren();
+    targets.forEach((t, i) => {
+      const btn = menuButton(`${i + 1}. ${t.short}`, `HP ${t.hp}/${t.maxHp}`);
+      wireHelp(
+        btn,
+        move.kind === "revive"
+          ? `Bring ${t.name} back into the fight.`
+          : `Heal ${t.name} for up to ${move.power} HP.`
+      );
+      btn.addEventListener("click", () => onPick(t));
+      commandList.append(btn);
+    });
+    // Back lives in the panel header so the list never needs a 5th row
+    commandBack.hidden = false;
+    commandBack.onclick = onBack;
+    focusFirst();
+  }
+
+  function focusFirst() {
+    const first =
+      commandList.querySelector("button:not([aria-disabled])") ??
+      commandList.querySelector("button");
+    first?.focus({ preventScroll: true });
+  }
+
+  return {
+    build,
+    setHp,
+    setSp,
+    setKO,
+    float,
+    setIntel,
+    setActive,
+    lockMenu,
+    showMoves,
+    showTargets,
+    unit: (id) => units.get(id),
+  };
+}
+
+// Help-line text for a move: what it does, how hard, how likely, how much
+export function describeMove(move) {
+  const hit = move.kind === "rest" ? "Always works" : `${Math.round(move.hitChance * 100)}% hit`;
+  const vsArmor =
+    move.armoredPower !== null && move.armoredPower !== move.power
+      ? ` (${move.armoredPower} vs armor)`
+      : "";
+
+  const effects = {
+    attack: `${move.power} dmg${vsArmor}`,
+    invent: `Without intel: ${move.power} dmg${vsArmor}`,
+    scout: `Reveals a weakness · ${move.armoredPower} dmg`,
+    heal: `Heals ${move.power} HP · one teammate`,
+    healAll: `Heals ${move.power} HP · whole team`,
+    revive: `Revives a KO'd teammate at ${Math.round(BALANCE.revivePercent * 100)}% HP`,
+    talk: `Risky: ${move.power} self-damage if it goes badly`,
+    rest: `+${move.power} SP · ends turn`,
+  };
+
+  const lines = [];
+  if (move.exploit) lines.push("★ WEAKNESS KNOWN. This could change everything.");
+  lines.push(move.desc);
+  lines.push(`${effects[move.kind]} · ${hit} · ${move.cost ? `${move.cost} SP` : "free"}`);
+  if (!move.available) lines.push(`✖ ${move.reason}`);
+  return lines.join("\n");
+}

@@ -5,13 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>The Boys — Supe-r Destruction</title>
     <link rel="stylesheet" href="css/game-instructions.css" />
-    <!--   Semantic-UI - Leveraging Semantic-UI in the initial planning + wireframing phase of my initial HTML build.
-      These Pieces of code are not designed by me and I do not claim to have coded them and should not be evaluated for grading etc   
-    -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.4.1/semantic.min.css"
-    />
   </head>
   <body>
     <section id="game-instructions">
@@ -35,12 +28,10 @@
             Fight your enemies, using The Boys strategically to deal damage,
             target weaknesses, and keep one another alive. As long as they stay
             alive, each member of The Boys will get to choose an action before
-            their opponent responds. Use the three Action Buttons to choose from
-            each of the characters' three character-specific actions. Some
-            characters' actions heal their allies; in these cases, use the four
-            Heal Target Buttons below the Action Buttons to select the character
-            you would like to heal, then select your character's heal action via
-            its corresponding Action Button. Each character gets a single
+            their opponent responds. Use the action menu to choose from each of
+            the characters' three character-specific actions. Some characters'
+            actions heal their allies; in these cases, you'll be asked which
+            teammate to patch up. Each character gets a single
             action, and then it becomes the next character's turn. After all
             members of The Boys have acted, their opponent will respond. Try not
             to get melted by eye-beams or something. If you make it through your
@@ -61,6 +52,21 @@
     <!-- CHARACTER PROFILES -->
     <section id="chracter-profiles">
       <div id="cards-container">
+        <!-- HOW TO FIGHT -->
+        <div class="card header how-to">
+          <div class="text-container title-card">
+            <h2>How To Fight</h2>
+            <ul>
+              <li><b>Turns:</b> M.M., Butcher, Hughie, then Frenchie each pick one action (KO'd Boys are skipped). Then the Supe strikes back. The strip at the top of the battle screen shows whose turn it is.</li>
+              <li><b>SP (stamina):</b> every action costs SP, even if it misses. Everyone recovers a little SP each round. Out of gas? <b>Catch Breath</b> is free and restores SP.</li>
+              <li><b>Read before you click:</b> hover or focus a move to see its damage, heal amount, hit chance and SP cost.</li>
+              <li><b>Healing:</b> heal and revive moves ask you to pick a teammate, and only list the ones who need it.</li>
+              <li><b>Weaknesses:</b> some Supes shrug off normal attacks (watch for the ARMORED badge). Every Supe has a secret. Find it and the <b>INTEL</b> panel lights up, and a move that can exploit it gets a ★.</li>
+              <li><b>Controls:</b> mouse/touch, or ↑↓ / number keys to choose, Enter to confirm, Esc to go back, Space to advance text.</li>
+            </ul>
+          </div>
+        </div>
+
         <!-- THE BOYS -->
         <!-- TITLE CARD -->
         <div class="card header">

@@ -6,6 +6,8 @@
 html,
 body {
   height: 100%;
+  margin: 0;
+  background: #000;
 }
 
 body {
@@ -75,6 +77,7 @@ li {
 }
 
 li > a {
+  text-decoration: none;
   font-size: 20px;
   text-align: center;
   color: #e7dfe7;
@@ -86,4 +89,40 @@ li > a {
 li > a:hover {
   color: #a06020;
   text-shadow: 2px 2px 0px #bdbd7e;
+}
+
+.audio-toggle {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  z-index: 10;
+  padding: 6px 8px;
+  font-family: "Press Start 2P";
+  font-size: 11px;
+  color: #e7dfe7;
+  background: rgba(0, 32, 64, 0.85);
+  border: 2px solid #008080;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.audio-toggle[aria-pressed="false"] {
+  opacity: 0.6;
+}
+
+@media (max-width: 640px) {
+  .image-container > img {
+    width: 80vw;
+  }
+  .sub-title,
+  .menu {
+    min-width: 0;
+    width: 90vw;
+  }
+  .sub-title > h1 {
+    font-size: 24px;
+  }
+  li > a {
+    font-size: 14px;
+  }
 }

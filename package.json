@@ -1,0 +1,10 @@
+{
+  "name": "theboys-supe-r-destruction",
+  "private": true,
+  "type": "module",
+  "description": "The Boys: Supe-r Destruction. A vanilla JS, FF-style turn-based battler.",
+  "scripts": {
+    "test": "node --test",
+    "start": "npx serve ."
+  }
+}

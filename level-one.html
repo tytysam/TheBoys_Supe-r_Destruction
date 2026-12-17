@@ -5,184 +5,112 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>The Boys — Supe-r Destruction</title>
     <link rel="stylesheet" href="css/style.css" />
-    <!--   Semantic-UI - Leveraging Semantic-UI in the initial planning + wireframing phase of my initial HTML build. These Pieces of code are not designed by me and I do not claim to have coded them and should not be evaluated for grading etc   -->
-    <link
-      rel="stylesheet"
-      href="https://cdnjs.cloudflare.com/ajax/libs/semantic-ui/2.4.1/semantic.min.css"
-    />
-    <!-- END external code  -->
-    <script defer src="js/app.js"></script>
+    <script type="module" src="js/main.js"></script>
   </head>
   <body>
-    <!-- AUDIO TO-PLAY ON-LOAD -->
-    <audio
-      type="audio/ogg"
-      id="common-battle"
-      src="assets/audio/Common Fight.ogg"
-      loop
-    ></audio>
-    <!-- Visual Output in gameplay-container –
-      Holds currentEnemy + The Boys -->
-    <div class="gameplay-container">
-      <div class="bad-guy-container">
-        <div id="bad-guy-1">
-          <img src="assets/char-full-figure/translucent_full-figure.png" />
-        </div>
-      </div>
-      <div class="good-guy-container">
-        <div id="good-guy-1">
-          <img src="assets/char-full-figure/mm_full-figure.png" />
-        </div>
-        <div id="good-guy-2">
-          <img src="assets/char-full-figure/billy-butcher_full-figure.png" />
-        </div>
-        <div id="good-guy-3">
-          <img src="assets/char-full-figure/hughie_full-figure.png" />
-        </div>
-        <div id="good-guy-4">
-          <img src="assets/char-full-figure/frenchie_full-figure.png" />
-        </div>
-      </div>
-    </div>
-    <!-- Fixed Control Panel as Footer -->
-    <footer>
-      <div class="player-controls-container">
-        <!-- Far Left Info Pane - Displays Enemy Name + Enemy Health -->
-        <div class="enemy-stats-container ff-style" id="opponent-stats">
-          <h2></h2>
-          <h2><span id="enemy-current-health"></span></h2>
-          <!-- Eventually add a Health Progress Bar HERE -->
-        </div>
-        <!-- Middle Info Pane - Interactable - Select action for selectedChar here -->
-        <div class="player-action-container ff-style">
-          <div class="button-container">
+    <audio id="battle-music" src="assets/audio/Common Fight.ogg" loop preload="auto"></audio>
 
-            <!-- Below actions are currently being selected via ".player-action-container > h2" -->
-            <!-- *** eventually add hover-listeners that pop out attack-detail modals-->
-            
-            <button class="action-button" id="btn-action-1">ACTION 1</button>
-            <button class="action-button" id="btn-action-2">ACTION 2</button>
-            <button class="action-button" id="btn-action-3">ACTION 3</button>
-            <br />
-            <button class="heal-button" id="btn-heal-1">M</button>
-            <button class="heal-button" id="btn-heal-2">B</button>
-            <button class="heal-button" id="btn-heal-3">H</button>
-            <button class="heal-button" id="btn-heal-4">F</button>
-          </div>
+    <main class="battle-screen">
+      <!-- BATTLEFIELD: sprites are rendered by js/ui/hud.js -->
+      <section class="battlefield" id="battlefield" aria-label="Battlefield">
+        <div class="battlefield-top">
+          <div class="floor-tag">VOUGHT TOWER · FLOOR <span id="floor-number">1</span></div>
+          <ol class="turn-strip" id="turn-strip" aria-label="Turn order"></ol>
+          <button class="audio-toggle" id="audio-toggle" type="button" aria-pressed="false">♪ ON</button>
         </div>
-        <!-- Far Right Info Pane - Displays Each Char's Name, Current HP, Current Stamina (SP, Stamina Points?) -->
-        <div class="player-stats-container ff-style">
-          <!-- Container for each Character's Stats – Name, HP, SP (Stamina Points) -->
-          <div class="char-container" id="mm-stats">
-            <h2>M.M. <span>HP 2000 / 2000</span><span>SP 1000 / 1000</span></h2>
-          </div>
-          <!-- Container for each Character's Stats – Name, HP, SP (Stamina Points) -->
-          <div class="char-container" id="butcher-stats">
-            <h2>
-              BUTCHER <span>HP 2000 / 2000</span><span>SP 1000 / 1000</span>
-            </h2>
-          </div>
-          <!-- Container for each Character's Stats – Name, HP, SP (Stamina Points) -->
-          <div class="char-container" id="hughie-stats">
-            <h2>
-              HUGHIE <span>HP 2000 / 2000</span><span>SP 1000 / 1000</span>
-            </h2>
-          </div>
-          <!-- Container for each Character's Stats – Name, HP, SP (Stamina Points) -->
-          <div class="char-container" id="frenchie-stats">
-            <h2>
-              FRENCHIE <span>HP 2000 / 2000</span><span>SP 1000 / 1000</span>
-            </h2>
-          </div>
-        </div>
-      </div>
-    </footer>
+        <div class="enemy-side" id="enemy-side"></div>
+        <div class="party-side" id="party-side"></div>
+      </section>
 
-    <!--    Welcome Modal    -->
-    <div class="modal ff-style" id="welcome-modal">
-      <div class="rules">
-        <div class="sub-title"><h1><span>THE BOYS:</span><br />SUPE-R DESTRUCTION</h1></div>
+      <!-- DIALOG BOX: queued battle messages -->
+      <section class="dialog ff-style" id="dialog">
+        <p class="dialog-text" id="dialog-text" aria-live="polite"></p>
+        <span class="dialog-next" id="dialog-next" aria-hidden="true">▼</span>
+        <button class="log-toggle" id="log-toggle" type="button" aria-expanded="false" aria-controls="battle-log">LOG</button>
+      </section>
+
+      <!-- HUD -->
+      <section class="hud">
+        <!-- Enemy: name, HP, armor, intel -->
+        <div class="panel ff-style enemy-panel" id="enemy-panel">
+          <h2 class="enemy-name" id="enemy-name"></h2>
+          <div class="bar hp-bar" id="enemy-hp-bar"><span></span></div>
+          <div class="enemy-hp-text" id="enemy-hp-text"></div>
+          <div class="badges" id="enemy-badges"></div>
+          <div class="intel">
+            <span class="intel-label">INTEL</span>
+            <span class="intel-text" id="intel-text">???</span>
+          </div>
+        </div>
+
+        <!-- Commands: moves or targets for the active Boy -->
+        <div class="panel ff-style command-panel" id="command-panel">
+          <div class="command-head">
+            <h2 class="command-title" id="command-title"></h2>
+            <button class="command-back" id="command-back" type="button" hidden>← BACK <span>(Esc)</span></button>
+          </div>
+          <div class="command-list" id="command-list" role="menu"></div>
+          <p class="command-help" id="command-help"></p>
+        </div>
+
+        <!-- Party: HP + SP for each Boy -->
+        <div class="panel ff-style party-panel" id="party-panel"></div>
+      </section>
+    </main>
+
+    <!-- Battle log drawer -->
+    <aside class="battle-log ff-style" id="battle-log" hidden>
+      <h2>BATTLE LOG</h2>
+      <ol id="battle-log-list"></ol>
+    </aside>
+
+    <!-- WELCOME -->
+    <div class="modal-backdrop" id="welcome-modal">
+      <div class="modal ff-style" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+        <h1 class="modal-title" id="welcome-title"><span>THE BOYS:</span><br />SUPE-R DESTRUCTION</h1>
         <p>
-          <!-- Placeholder messages for now. Circle back Post-MVP -->
-          Do you have what it takes to make it to the top of Vought Tower? The
-          mightiest Supes in the world stand between you and... what even is it
-          you're searching for... Glory?
+          Do you have what it takes to make it to the top of Vought Tower? The mightiest Supes in
+          the world stand between you and... what even is it you're searching for... Glory?
         </p>
-        <br />
-
-        <!-- Placeholder messages for now. Circle back Post-MVP -->
         <p>Defeat all members of The Seven in order to emerge victorious!</p>
-        <br />
-        <a><button class="modal-button" id="get-started">ENTER<br />VOUGHT TOWER</button></a>
+        <h2 class="modal-subtitle">HOW TO FIGHT</h2>
+        <ul class="how-to">
+          <li>Each of The Boys acts once per round, then the Supe strikes back.</li>
+          <li>Every move costs <b>SP</b>, even if it misses. SP refills a little each round, or use <b>Catch Breath</b>.</li>
+          <li>Hover or focus a move to see what it does. Heals ask you to pick a teammate.</li>
+          <li>Supes have weaknesses. Watch the <b>INTEL</b> panel. Someone on the team is good at finding them...</li>
+        </ul>
+        <p class="controls-hint">Keys: ↑↓ / 1–4 choose · Enter confirm · Esc back · Space advance text</p>
+        <button class="modal-button" id="get-started" type="button">ENTER VOUGHT TOWER</button>
       </div>
     </div>
 
-    <!--    Message Modal    -->
-    <div class="modal ff-style closed" id="message-modal"></div>
+    <!-- VICTORY -->
+    <div class="modal-backdrop" id="victory-modal" hidden>
+      <div class="modal ff-style victory" role="dialog" aria-modal="true" aria-labelledby="victory-title">
+        <img class="victory-art" src="assets/billy-butcher-congrats-win-screen.png" alt="Billy Butcher, pleased with himself" />
+        <h1 class="modal-title" id="victory-title">CONGRATULATIONS</h1>
+        <p>You've successfully stopped one of the Supes, but more members of The Seven still remain!</p>
+        <dl class="stats" id="victory-stats"></dl>
+        <p class="teaser">FLOOR 2: THE DEEP — COMING SOON</p>
+        <div class="modal-actions">
+          <button class="modal-button" type="button" data-action="restart">PLAY AGAIN</button>
+          <a class="modal-button" href="index.html">TITLE</a>
+        </div>
+      </div>
+    </div>
 
+    <!-- DEFEAT -->
+    <div class="modal-backdrop" id="defeat-modal" hidden>
+      <div class="modal ff-style" role="dialog" aria-modal="true" aria-labelledby="defeat-title">
+        <h1 class="modal-title" id="defeat-title">BUMMER</h1>
+        <p>You've been stopped by your opponent. Did you really think you ever stood a chance against The Seven?</p>
+        <dl class="stats" id="defeat-stats"></dl>
+        <div class="modal-actions">
+          <button class="modal-button" type="button" data-action="restart">TRY AGAIN</button>
+          <a class="modal-button" href="index.html">TITLE</a>
+        </div>
+      </div>
+    </div>
   </body>
-
-  <!--    WINNER Modal    -->
-  <div class="modal ff-style closed" id="winner-modal">
-    <div class="rules">
-      <h3>CONGRATULATIONS</h3>
-      <br />
-      <p>
-        <!-- Placeholder messages for now. Circle back Post-MVP -->
-        You've succesfully stopped one of the Supes, but more members of The
-        Seven still remain!
-      </p>
-      <br />
-      <br />
-      <p>
-        Would you like to proceed to the next floor of Vought Tower?
-        <br />
-        <br />
-        <!-- (Replenish some HP and SP) -->
-      </p>
-      <br />
-      <br />
-
-      <!-- THIS BUTTON SHOULD TAKE YOU TO THE NEXT LEVEL and / or INCREMENT LEVEL -->
-      <a href="level-two.html"><button class="modal-button" id="next-level">NEXT LEVEL</button></a>
-      <!-- THIS BUTTON SHOULD TAKE YOU TO BACK TO THE TITLE PAGE -->
-      <a href="index.html"><button class="modal-button" id="quit-level">QUIT</button></a>
-    </div>
-  </div>
-
-  <!--    LOSER Modal    -->
-  <div class="modal ff-style closed" id="loser-modal">
-    <div class="rules">
-      <h3>BUMMER</h3>
-      <br />
-      <p>
-        <!-- Placeholder messages for now. Circle back Post-MVP -->
-        You've been stopped by your opponent. Did you really think ever you stood a chance against The Seven?
-      </p>
-      <br />
-
-      <!-- THIS BUTTON SHOULD TAKE YOU TO BACK TO THE TITLE PAGE -->
-      <a href="index.html"><button class="modal-button" id="quit-level">QUIT</button></a>
-    </div>
-  </div>
-
-  <!--    ON-HOVER - COMBAT/INFO-PANE     -->
-  <div class="modal ff-style closed" id="combat-modal">
-    <div class="combat-pane">
-      <h3>ACTION NAME</h3>
-      <br />
-      <p>
-        <!-- Placeholder messages for now. Circle back Post-MVP -->
-        ACTION DETAILS:
-        <br />
-        • Stamina Cost
-        <br />
-        • Attack Power
-        <br />
-        • Other Details...
-      </p>
-      <br />
-    </div>
-  </div>
-</html>
 </html>
