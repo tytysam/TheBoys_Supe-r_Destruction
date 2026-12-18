@@ -83,10 +83,25 @@ button {
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: auto minmax(0, 1fr);
-  background: url("../assets/backgrounds/battle-background-2.png") center / cover no-repeat;
-  image-rendering: pixelated;
+  background: #000;
   border-radius: 7px;
   overflow: hidden;
+}
+
+/* Each floor's art + recolor (set by hud.js). On its own layer so the tint never
+   touches the sprites. */
+.battlefield::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--bg-image, url("../assets/backgrounds/battle-background-2.png")) center / cover no-repeat;
+  filter: var(--bg-filter, none);
+  image-rendering: pixelated;
+  transition: filter 0.6s;
+}
+
+.battlefield > * {
+  position: relative;
 }
 
 .battlefield-top {
@@ -143,6 +158,11 @@ button {
   text-decoration: line-through;
 }
 
+.turn-chip.ally {
+  border-color: var(--gold);
+  border-style: dashed;
+}
+
 .turn-chip.enemy {
   border-color: var(--hp-danger);
 }
@@ -188,6 +208,12 @@ button {
 .party-side .sprite:nth-child(2) { margin-right: 2.5vw; }
 .party-side .sprite:nth-child(3) { margin-right: 5vw; }
 .party-side .sprite:nth-child(4) { margin-right: 7.5vw; }
+.party-side .sprite:nth-child(5) { margin-right: 10vw; }
+
+/* Five fighters (Starlight joined): tighten up so everyone fits */
+.party-side.crowded .sprite img {
+  height: clamp(44px, 9vh, 120px);
+}
 
 /*
 //===========================================//
@@ -458,6 +484,50 @@ button {
   border: 1px solid var(--ink-dim);
 }
 
+/* Gauge some Supes have (A-Train's heart rate) */
+.meter {
+  display: grid;
+  grid-template-columns: auto auto minmax(40px, 1fr) 3.5em;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-family: var(--pixel);
+  font-size: clamp(8px, 0.75vw, 10px);
+}
+
+.meter-label {
+  color: var(--ink-dim);
+}
+
+.meter-heart {
+  color: var(--hp-danger);
+  font-family: system-ui, sans-serif;
+  font-size: 1.6em;
+  line-height: 1;
+  animation: heartbeat var(--beat, 0.7s) ease-in-out infinite;
+}
+
+.meter-bar > span {
+  background: #e06a9a;
+}
+
+.meter-text {
+  text-align: right;
+}
+
+.meter.jump .meter-text {
+  animation: meter-jump 0.5s;
+}
+
+@keyframes heartbeat {
+  15% { transform: scale(1.35); }
+  30% { transform: scale(1); }
+}
+
+@keyframes meter-jump {
+  40% { color: var(--hp-danger); transform: scale(1.4); }
+}
+
 .intel {
   display: flex;
   gap: 8px;
@@ -677,6 +747,17 @@ button {
   color: var(--hp-danger);
 }
 
+.party-row.ally .party-name {
+  color: var(--gold);
+}
+
+.ally-tag {
+  font-family: var(--pixel);
+  font-size: clamp(7px, 0.65vw, 9px);
+  color: var(--gold);
+  text-align: right;
+}
+
 .party-name {
   font-family: var(--pixel);
   font-size: clamp(9px, 0.95vw, 13px);
@@ -825,11 +906,96 @@ button {
 .stats dd.yes { color: var(--gold); }
 .stats dd.no { color: var(--ink-dim); }
 
-.teaser {
+.retry-note {
+  font-size: 14px !important;
+  color: var(--ink-dim);
+}
+
+/* Floor intro card */
+.intro-floor {
+  margin: 0;
   font-family: var(--pixel);
   font-size: 11px !important;
   color: var(--gold);
-  animation: blink 1.6s steps(2) infinite;
+}
+
+.intro-body {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 20px;
+  margin: 16px 0;
+  text-align: left;
+}
+
+.intro-portrait {
+  width: clamp(96px, 16vw, 180px);
+  aspect-ratio: 1;
+  object-fit: contain;
+  image-rendering: pixelated;
+  background: radial-gradient(circle, rgba(224, 160, 64, 0.25), transparent 70%);
+  animation: slide-in 0.5s ease-out;
+}
+
+.intro-name {
+  margin: 0 0 10px;
+}
+
+.intro-taunt {
+  margin: 0 0 10px;
+  font-style: italic;
+}
+
+.intro-reaction {
+  margin: 0;
+  color: var(--ink-dim);
+}
+
+.intro-rest {
+  margin: 0 auto 12px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(0, 128, 128, 0.6);
+}
+
+.intro-rest ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: clamp(14px, 1.2vw, 17px);
+  line-height: 1.5;
+}
+
+.intro-rest li.recruit {
+  color: var(--gold);
+  font-weight: 700;
+}
+
+@keyframes slide-in {
+  from { transform: translateX(60px); opacity: 0; }
+}
+
+/* Ending */
+.secret-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 14px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+  font-family: var(--pixel);
+  font-size: 10px;
+  color: var(--ink-dim);
+}
+
+.secret-list .found {
+  color: var(--gold);
+}
+
+.credits {
+  font-family: var(--pixel);
+  font-size: 10px !important;
+  color: var(--ink-dim);
 }
 
 /*
@@ -870,6 +1036,20 @@ button {
   }
   .battlefield-top .floor-tag {
     display: none;
+  }
+  .intro-body {
+    grid-template-columns: 1fr;
+    justify-items: center;
+    text-align: center;
+  }
+  .party-row {
+    grid-template-columns: 6.2em minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    padding: 6px 4px;
+  }
+  .stat {
+    grid-template-columns: auto minmax(16px, 1fr) auto;
+    gap: 4px;
   }
   .dialog {
     height: calc(5 * 1.4em + 24px);

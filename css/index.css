@@ -91,6 +91,51 @@ li > a:hover {
   text-shadow: 2px 2px 0px #bdbd7e;
 }
 
+[hidden] {
+  display: none !important;
+}
+
+/* "Start over?" row (title.js) */
+li.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font-family: "Press Start 2P";
+  font-size: 11px;
+  line-height: 1.6;
+  color: #e0a040;
+}
+
+li.confirm > span {
+  flex-basis: 100%;
+}
+
+li.confirm > a,
+li.confirm > button {
+  font-size: 13px;
+}
+
+li > button.btn {
+  padding: 0;
+  font-family: "Press Start 2P";
+  font-size: 13px;
+  color: #e7dfe7;
+  text-shadow: 2px 2px 0px #008080;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+li > button.btn:hover,
+li > a:focus-visible,
+li > button.btn:focus-visible {
+  outline: none;
+  color: #a06020;
+  text-shadow: 2px 2px 0px #bdbd7e;
+}
+
 .audio-toggle {
   position: fixed;
   top: 12px;

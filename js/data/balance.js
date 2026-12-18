@@ -13,6 +13,11 @@ export const BALANCE = {
   // Battlefield Triage revives a KO'd ally with this fraction of their max HP
   revivePercent: 0.4,
 
+  // Rest stop between floors (HP/SP otherwise carry over from fight to fight)
+  restHpPercent: 0.35, // living members heal this fraction of their max HP
+  restReviveHpPercent: 0.25, // KO'd members get back up with this fraction
+  // SP is always fully restored at the rest stop
+
   // HP-bar color thresholds (fraction of max HP)
   hpWarn: 0.5,
   hpDanger: 0.25,
