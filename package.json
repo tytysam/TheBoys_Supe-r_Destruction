@@ -7,6 +7,7 @@
     "dev": "cf dev",
     "start": "npx serve .",
     "test": "node --test",
+    "simulate": "node scripts/simulate.mjs",
     "deploy": "cf deploy"
   },
   "devDependencies": {

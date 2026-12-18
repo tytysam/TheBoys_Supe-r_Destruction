@@ -8,7 +8,8 @@
     <script type="module" src="js/main.js"></script>
   </head>
   <body>
-    <audio id="battle-music" src="assets/audio/Common Fight.ogg" loop preload="auto"></audio>
+    <!-- Music: js/main.js switches tracks (intro cards, each floor, defeat) -->
+    <audio id="battle-music" loop preload="auto"></audio>
 
     <main class="battle-screen">
       <!-- BATTLEFIELD: sprites are rendered by js/ui/hud.js -->
@@ -37,6 +38,12 @@
           <div class="bar hp-bar" id="enemy-hp-bar"><span></span></div>
           <div class="enemy-hp-text" id="enemy-hp-text"></div>
           <div class="badges" id="enemy-badges"></div>
+          <div class="meter" id="enemy-meter" hidden>
+            <span class="meter-label" id="enemy-meter-label"></span>
+            <span class="meter-heart" aria-hidden="true">♥</span>
+            <div class="bar meter-bar"><span></span></div>
+            <span class="meter-text" id="enemy-meter-text"></span>
+          </div>
           <div class="intel">
             <span class="intel-label">INTEL</span>
             <span class="intel-text" id="intel-text">???</span>
@@ -80,6 +87,10 @@
           <li>Hover or focus a move to see what it does. Heals ask you to pick a teammate.</li>
           <li>Supes have weaknesses. Watch the <b>INTEL</b> panel. Someone on the team is good at finding them...</li>
         </ul>
+        <ul class="how-to">
+          <li>Climb all 7 floors. Your team's <b>HP carries over</b> between fights, with a short rest stop in between.</li>
+          <li>Lose a fight? Retry the floor. Your progress saves at the start of every floor.</li>
+        </ul>
         <p class="controls-hint">Keys: ↑↓ / 1–4 choose · Enter confirm · Esc back · Space advance text</p>
         <button class="modal-button" id="get-started" type="button">ENTER VOUGHT TOWER</button>
       </div>
@@ -90,11 +101,10 @@
       <div class="modal ff-style victory" role="dialog" aria-modal="true" aria-labelledby="victory-title">
         <img class="victory-art" src="assets/billy-butcher-congrats-win-screen.png" alt="Billy Butcher, pleased with himself" />
         <h1 class="modal-title" id="victory-title">CONGRATULATIONS</h1>
-        <p>You've successfully stopped one of the Supes, but more members of The Seven still remain!</p>
+        <p id="victory-text">You've successfully stopped one of the Supes, but more members of The Seven still remain!</p>
         <dl class="stats" id="victory-stats"></dl>
-        <p class="teaser">FLOOR 2: THE DEEP — COMING SOON</p>
         <div class="modal-actions">
-          <button class="modal-button" type="button" data-action="restart">PLAY AGAIN</button>
+          <button class="modal-button" type="button" id="next-floor">NEXT FLOOR ▶</button>
           <a class="modal-button" href="index.html">TITLE</a>
         </div>
       </div>
@@ -106,8 +116,45 @@
         <h1 class="modal-title" id="defeat-title">BUMMER</h1>
         <p>You've been stopped by your opponent. Did you really think you ever stood a chance against The Seven?</p>
         <dl class="stats" id="defeat-stats"></dl>
+        <p class="retry-note" id="retry-note"></p>
         <div class="modal-actions">
-          <button class="modal-button" type="button" data-action="restart">TRY AGAIN</button>
+          <button class="modal-button" type="button" id="retry-floor">RETRY FLOOR</button>
+          <a class="modal-button" href="index.html">TITLE</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- FLOOR INTRO: who's up next + what the rest stop did -->
+    <div class="modal-backdrop" id="intro-modal" hidden>
+      <div class="modal ff-style intro" role="dialog" aria-modal="true" aria-labelledby="intro-name">
+        <p class="intro-floor" id="intro-floor"></p>
+        <div class="intro-body">
+          <img class="intro-portrait" id="intro-portrait" alt="" />
+          <div class="intro-words">
+            <h1 class="modal-title intro-name" id="intro-name"></h1>
+            <p class="intro-taunt" id="intro-taunt"></p>
+            <p class="intro-reaction" id="intro-reaction"></p>
+          </div>
+        </div>
+        <div class="intro-rest" id="intro-rest" hidden>
+          <h2 class="modal-subtitle">REST STOP</h2>
+          <ul id="intro-rest-list"></ul>
+        </div>
+        <button class="modal-button" id="intro-fight" type="button">FIGHT ▶</button>
+      </div>
+    </div>
+
+    <!-- ENDING -->
+    <div class="modal-backdrop" id="ending-modal" hidden>
+      <div class="modal ff-style victory ending" role="dialog" aria-modal="true" aria-labelledby="ending-title">
+        <img class="victory-art" src="assets/billy-butcher-congrats-win-screen.png" alt="Billy Butcher, pleased with himself" />
+        <h1 class="modal-title" id="ending-title">VOUGHT TOWER HAS FALLEN</h1>
+        <p>All of The Seven, beaten. Homelander, beaten. Diabolical, mate.</p>
+        <dl class="stats" id="ending-stats"></dl>
+        <ul class="secret-list" id="ending-secrets"></ul>
+        <p class="credits">Made with love by tyler samuelson</p>
+        <div class="modal-actions">
+          <button class="modal-button" type="button" id="new-run">NEW RUN</button>
           <a class="modal-button" href="index.html">TITLE</a>
         </div>
       </div>

@@ -9,19 +9,33 @@
 //  Vought Tower ==> Floor 1 = Translucent | 2 = The Deep | 3 = A-Train | 4 = Starlight |
 //                   5 = Black Noir | 6 = Lamplighter | 7 = Homelander
 //
-//  Only floors marked `ready: true` are playable. The rest are stubs built from the
-//  original move notes: give them real numbers + a playtest and flip `ready`.
+//  A run climbs the floors in order. HP/SP carry over between fights, with a rest stop
+//  in between (see BALANCE). Tune numbers with `npm run simulate`.
 //
 //  Supe fields:
+//    background  { image, filter }: the battlefield art + a CSS filter to recolor it
+//    music       battle track for this floor
+//    portrait    shown on the floor's intro card
+//    intro       { taunt, reaction }: the intro card's two lines. Draft lines: edit freely!
 //    armor       damage multiplier on everything The Boys throw at him (1 = normal)
 //    armorNote   shown the first time armor soaks a hit
 //    intel       what Hughie's Tactical Nous reveals, one stage per successful scout.
 //                `text` = the dialog line, `summary` = the short line on the INTEL panel
 //    weaknesses  special outcomes when a Boy uses `moveId` against this Supe.
 //                `intel` = how many scouts are needed first (0 = always works)
-//                `effect` = "instantWin" or "damage" (with `damage`, armor ignored)
+//                `moveIds` = several moves that share one weakness
+//                `effect`:
+//                  "instantWin"  the fight ends on the spot
+//                  "damage"      a big fixed hit (`damage`, armor ignored)
+//                  "multiplier"  the move works as normal × `multiplier` (`text` shows once)
+//                  "recruit"     the fight ends and `recruit` (an ally id) joins The Boys
+//    actsFirst   the Supe moves at the START of every round, before The Boys
+//    meter       { label, start, perDose, max, burstText }: a gauge that "dose" moves
+//                fill; when it's full, the Supe goes down (A-Train's heart)
 //    moves       enemy AI. `weight` = how likely it is to be picked
-//                kind: attack (one random living Boy) | attackAll | heal
+//                kind: attack (one random target) | attackAll | heal
+//                      | execute (whoever it hits is KO'd outright)
+//                      | dose (heal `power`, +`powerBonus` to attacks, fill the meter)
 // =======================================================================================
 
 export const SUPES = [
@@ -32,6 +46,13 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "translucent",
+    background: { image: "assets/backgrounds/battle-background-2.png", filter: "none" },
+    music: "assets/audio/Common Fight.ogg",
+    portrait: "assets/char-profile/translucent_profile.png",
+    intro: {
+      taunt: "You can't hit what you can't see, boys.",
+      reaction: "BUTCHER: Then we'll just have to get creative, won't we?",
+    },
     floor: 1,
     ready: true,
     name: "Translucent",
@@ -100,10 +121,17 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "theDeep",
+    background: { image: "assets/backgrounds/battle-background-2.png", filter: "sepia(1) hue-rotate(175deg) saturate(3) brightness(0.75)" },
+    music: "assets/audio/Common Fight.ogg",
+    portrait: "assets/char-profile/the-deep_profile.png",
+    intro: {
+      taunt: "Do you know who I am? Lord of the Seven Seas! Bow before me!",
+      reaction: "BUTCHER: We're on the second floor of an office building, you muppet.",
+    },
     floor: 2,
-    ready: false,
+    ready: true,
     name: "The Deep",
-    hp: 1000,
+    hp: 2400,
     armor: 1,
     sprite: "assets/char-full-figure/the-deep_full-figure.png",
     intel: [
@@ -112,14 +140,22 @@ export const SUPES = [
         summary: "Nowhere near the ocean. Just shoot him!",
       },
     ],
-    weaknesses: [],
+    weaknesses: [
+      {
+        moveIds: ["tacticalStrike", "giftedMarksman", "gunRunner"],
+        intel: 1,
+        effect: "multiplier",
+        multiplier: 2,
+        text: "A fish out of water, mate. Every bullet's doing double on The Deep now!",
+      },
+    ],
     moves: [
       {
         id: "aquaticTelepathy",
         name: "Aquatic Telepathy",
         weight: 35,
         kind: "attackAll",
-        power: 30,
+        power: 105,
         accuracy: 0.85,
         text: {
           hit: "Did he just summon piranhas..? The whole team took {amount} damage!",
@@ -131,7 +167,7 @@ export const SUPES = [
         name: "Strength of a Shark",
         weight: 45,
         kind: "attack",
-        power: 95,
+        power: 300,
         accuracy: 0.8,
         text: {
           hit: "Body of man, spirit of shark. {target} took {amount} damage!",
@@ -161,16 +197,31 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "aTrain",
+    background: { image: "assets/backgrounds/battle-background-2.png", filter: "sepia(1) hue-rotate(220deg) saturate(2.5) brightness(0.8)" },
+    music: "assets/audio/Common Fight.ogg",
+    portrait: "assets/char-profile/a-train_profile.png",
+    intro: {
+      taunt: "Blink and you'll miss it. Actually... you'll miss it either way.",
+      reaction: "HUGHIE: ...This one's personal.",
+    },
     floor: 3,
-    ready: false,
+    ready: true,
     name: "A-Train",
-    hp: 1200,
+    hp: 2400,
     armor: 1,
+    actsFirst: true,
+    meter: {
+      label: "BPM",
+      start: 90,
+      perDose: 60,
+      max: 270,
+      burstText: "A-Train clutched his chest... His heart couldn't take one more hit of V.\n\nA-Train is down!",
+    },
     sprite: "assets/char-full-figure/a-train_full-figure.png",
     intel: [
       {
         text: "Hughie searched for a weakness...\n\nCompound-V is making him impossibly strong... but how much will his heart be able to take?",
-        summary: "How much more V can his heart take?",
+        summary: "Every dose of V pushes his heart closer. Hold on!",
       },
     ],
     weaknesses: [],
@@ -180,7 +231,7 @@ export const SUPES = [
         name: "Speed of Light",
         weight: 50,
         kind: "attack",
-        power: 150,
+        power: 250,
         accuracy: 0.85,
         text: {
           hit: "A-Train is fast. {target} took {amount} damage!",
@@ -192,7 +243,7 @@ export const SUPES = [
         name: "Fastest Man Alive",
         weight: 30,
         kind: "attackAll",
-        power: 60,
+        power: 105,
         accuracy: 0.8,
         text: {
           hit: "A-Train bounced around The Boys like a pinball! Everyone took {amount} damage!",
@@ -203,13 +254,12 @@ export const SUPES = [
         id: "compoundV",
         name: "Compound-V",
         weight: 20,
-        kind: "heal",
-        power: 150,
+        kind: "dose",
+        power: 100,
+        powerBonus: 35,
         accuracy: 1,
         text: {
-          hit: "A-Train shot up Compound-V and recovered {amount} HP. His heart is pounding...",
-          full: "A-Train shot up Compound-V. His heart is pounding...",
-          miss: "",
+          hit: "A-Train shot up Compound-V and recovered {amount} HP. His attacks hit harder...\nHis heart is pounding at {value} BPM...",
         },
       },
     ],
@@ -220,10 +270,17 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "starlight",
+    background: { image: "assets/backgrounds/battle-background-2.png", filter: "sepia(1) hue-rotate(10deg) saturate(1.6) brightness(1.1)" },
+    music: "assets/audio/Common Fight.ogg",
+    portrait: "assets/char-profile/starlight_profile.png",
+    intro: {
+      taunt: "I don't want to fight you. Please don't make me.",
+      reaction: "M.M.: She's not like the rest of them. Maybe somebody should talk to her?",
+    },
     floor: 4,
-    ready: false,
+    ready: true,
     name: "Starlight",
-    hp: 1250,
+    hp: 2600,
     armor: 1,
     sprite: "assets/char-full-figure/starlight_full-figure.png",
     intel: [
@@ -235,8 +292,10 @@ export const SUPES = [
     weaknesses: [
       {
         moveId: "letsTalk",
-        intel: 0,
-        effect: "instantWin",
+        intel: 1,
+        effect: "recruit",
+        recruit: "starlight",
+        joinText: "Starlight lowered her hands. \"...Okay. I'm in. Let's go get Homelander.\"\n\nSTARLIGHT JOINED THE BOYS!",
         text: 'Annie! Listen to me: You\'re not like the rest of The Seven! Since when did "hopeful" and "naive" become the same thing? I know you are in this business to try to save the world.. We can help! Help us stop Homelander!',
       },
     ],
@@ -246,7 +305,7 @@ export const SUPES = [
         name: "Energy Projection",
         weight: 45,
         kind: "attack",
-        power: 120,
+        power: 265,
         accuracy: 0.85,
         text: {
           hit: "Iron-man-like energy blasts from the hands. Yikes. {target} took {amount} damage!",
@@ -258,7 +317,7 @@ export const SUPES = [
         name: "Energy Blast",
         weight: 30,
         kind: "attackAll",
-        power: 70,
+        power: 130,
         accuracy: 0.8,
         text: {
           hit: '"Electricity goes in, blast comes out." Everyone took {amount} damage!',
@@ -286,10 +345,17 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "blackNoir",
+    background: { image: "assets/backgrounds/battle-background-2.png", filter: "grayscale(1) brightness(0.45) contrast(1.2)" },
+    music: "assets/audio/Common Fight.ogg",
+    portrait: "assets/char-profile/black-noir_profile.png",
+    intro: {
+      taunt: "......",
+      reaction: "FRENCHIE: He never says a word. It is very unsettling, non?",
+    },
     floor: 5,
-    ready: false,
+    ready: true,
     name: "Black Noir",
-    hp: 2000,
+    hp: 3000,
     armor: 1,
     sprite: "assets/char-full-figure/black-noir_full-figure.png",
     intel: [
@@ -313,7 +379,7 @@ export const SUPES = [
         name: "Throw Daggers",
         weight: 35,
         kind: "attackAll",
-        power: 60,
+        power: 90,
         accuracy: 0.85,
         text: {
           hit: "Black Noir threw a fan of daggers! Everyone took {amount} damage!",
@@ -325,7 +391,7 @@ export const SUPES = [
         name: "Silent Assassin",
         weight: 45,
         kind: "attack",
-        power: 200,
+        power: 305,
         accuracy: 0.75,
         text: {
           hit: "Black Noir disappeared into the shadows… and appeared behind {target}! {amount} damage!",
@@ -353,10 +419,17 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "lamplighter",
+    background: { image: "assets/backgrounds/battle-background-2.png", filter: "sepia(1) hue-rotate(-40deg) saturate(3.5) brightness(0.75)" },
+    music: "assets/audio/Common Fight.ogg",
+    portrait: "assets/char-profile/lamplighter_profile.png",
+    intro: {
+      taunt: "I've burned through tougher crews than you. Ask around.",
+      reaction: "FRENCHIE: A man who plays with fire... I have just the thing.",
+    },
     floor: 6,
-    ready: false,
+    ready: true,
     name: "Lamplighter",
-    hp: 800,
+    hp: 2400,
     armor: 1,
     sprite: "assets/char-full-figure/lamplighter_full-figure.png",
     intel: [
@@ -380,7 +453,7 @@ export const SUPES = [
         name: "Pyrokinesis",
         weight: 45,
         kind: "attack",
-        power: 125,
+        power: 255,
         accuracy: 0.85,
         text: {
           hit: "Lamplighter's flames could melt steel plates. {target} took {amount} damage!",
@@ -392,7 +465,7 @@ export const SUPES = [
         name: "Burned Alive",
         weight: 25,
         kind: "attack",
-        power: 250,
+        power: 440,
         accuracy: 0.6,
         text: {
           hit: "{target} was engulfed in flame! {amount} damage!",
@@ -404,7 +477,7 @@ export const SUPES = [
         name: "Fire Storm",
         weight: 30,
         kind: "attackAll",
-        power: 80,
+        power: 140,
         accuracy: 0.8,
         text: {
           hit: "His staff provides limitless flame. Everyone took {amount} damage!",
@@ -420,10 +493,17 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "homelander",
+    background: { image: "assets/backgrounds/battle-background-1.png", filter: "none" },
+    music: "assets/audio/Never Surrender.ogg",
+    portrait: "assets/char-profile/homelander_profile.png",
+    intro: {
+      taunt: "You climbed all this way just to lose to me? That's adorable.",
+      reaction: "BUTCHER: Been waiting a long time for this, you smug b*stard.",
+    },
     floor: 7,
-    ready: false,
+    ready: true,
     name: "Homelander",
-    hp: 2000,
+    hp: 3200,
     armor: 1,
     sprite: "assets/char-full-figure/homelander_full-figure.png",
     intel: [
@@ -455,7 +535,7 @@ export const SUPES = [
         name: "Brute Force",
         weight: 50,
         kind: "attack",
-        power: 250,
+        power: 260,
         accuracy: 0.85,
         text: {
           hit: "Homelander doesn't know how to process his emotions. {target} took {amount} damage!",
@@ -478,12 +558,12 @@ export const SUPES = [
       {
         id: "heatVision",
         name: "Heat Vision",
-        weight: 25,
-        kind: "attack",
-        power: 750,
-        accuracy: 0.35,
+        weight: 20,
+        kind: "execute",
+        power: 0,
+        accuracy: 0.3,
         text: {
-          hit: "'The righteous shall rejoice when he sees the vengeance!'\n{target} took {amount} damage!",
+          hit: "'The righteous shall rejoice when he sees the vengeance!'\n{target} took the full blast of Heat Vision and is OUT!",
           miss: "Homelander's heat vision scorched the wall behind you!",
         },
       },

@@ -6,27 +6,33 @@
 //  engine returns a list of events → we play them back one at a time (bars move,
 //  numbers pop, the dialog box explains) → it's the next Boy's turn.
 //
-//  Dev shortcuts: level-one.html?debug=win (enemy at 1 HP) · ?debug=lose (party at 1 HP)
+//  A run (js/engine/run.js) strings the fights together: intro card → battle → victory →
+//  rest stop → next floor's intro card → ... → Homelander → the ending. The run is saved
+//  between fights, so losing (or refreshing) restarts the current floor, not the tower.
+//
+//  Dev shortcuts (never saved):
+//    level-one.html?floor=5     start a fresh run on floor 5 (with Starlight from floor 5)
+//    ?debug=win (enemy at 1 HP) · ?debug=lose (party at 1 HP)    combine: ?floor=7&debug=win
+//  ?new starts a new run (the title screen's NEW RUN).
 // =======================================================================================
 
-import { BOYS } from "./data/boys.js";
-import { getSupe } from "./data/supes.js";
-import {
-  createBattle,
-  startBattle,
-  performMove,
-  getActive,
-  getMoves,
-  getTargets,
-  ENEMY,
-} from "./engine/battle.js";
+import { startBattle, performMove, getActive, getMoves, getTargets, ENEMY } from "./engine/battle.js";
+import { FLOORS, createRun, floorSupe, battleFor, completeFloor, retryFloor } from "./engine/run.js";
 import { createDialog } from "./ui/dialog.js";
 import { createHud } from "./ui/hud.js";
 import { setupAudio } from "./ui/audio.js";
 import { setupInput } from "./ui/input.js";
+import { loadRun, saveRun, clearRun } from "./ui/save.js";
 
-const FLOOR_SUPE = "translucent";
-const debug = new URLSearchParams(location.search).get("debug");
+const params = new URLSearchParams(location.search);
+const debug = params.get("debug");
+const debugFloor = Number(params.get("floor")) || null;
+const persist = !debugFloor && !debug; // dev runs never touch your real save
+
+const MUSIC = {
+  intro: "assets/audio/8bit-cutscene-audio.mp3",
+  defeat: "assets/audio/Major Loss.ogg",
+};
 
 const $ = (id) => document.getElementById(id);
 const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,6 +47,7 @@ const dialog = createDialog({
 });
 const audio = setupAudio($("battle-music"), $("audio-toggle"));
 
+let run = null;
 let state = null;
 let busy = false; // true while events are playing back: menu input is ignored
 let backHandler = null; // set while the target picker is open
@@ -49,13 +56,29 @@ let backHandler = null; // set while the target picker is open
 //  BATTLE LIFECYCLE
 // ---------------------------------------------------------------------------------------
 
+function startRun() {
+  if (debugFloor) {
+    const floor = Math.min(Math.max(debugFloor, 1), FLOORS.length);
+    return createRun({ startFloor: floor, allies: floor >= 5 ? ["starlight"] : [] });
+  }
+  if (params.has("new")) {
+    clearRun();
+    history.replaceState(null, "", location.pathname); // a refresh shouldn't wipe it again
+  }
+  return loadRun() ?? createRun();
+}
+
 function newBattle() {
-  state = createBattle({ boys: BOYS, supe: getSupe(FLOOR_SUPE) });
+  state = battleFor(run);
   if (debug === "lose") state.party.forEach((m) => (m.hp = 1));
   if (debug === "win") state.enemy.hp = 1;
   dialog.reset();
-  hud.build(state);
+  hud.build(state, { floorCount: FLOORS.length });
   hud.lockMenu();
+}
+
+function save() {
+  if (persist) saveRun(run);
 }
 
 async function play(events) {
@@ -104,14 +127,17 @@ async function handle(e) {
     case "intel":
       hud.setIntel(e.summary);
       return;
+    case "meter":
+      hud.setMeter(e.value, e.max);
+      return pause(500);
     case "message":
       return dialog.say(e.text);
     case "win":
       await pause(500);
-      return showEnd("victory-modal", "victory-stats");
+      return onWin();
     case "loss":
       await pause(500);
-      return showEnd("defeat-modal", "defeat-stats");
+      return onLoss();
   }
 }
 
@@ -168,49 +194,152 @@ function closeModals() {
   document.querySelectorAll(".modal-backdrop").forEach((m) => (m.hidden = true));
 }
 
-function showEnd(modalId, statsId) {
+function fillStats(id, rows) {
+  $(id).replaceChildren(
+    ...rows.flatMap(([label, value, mood]) => {
+      const dt = document.createElement("dt");
+      dt.textContent = label;
+      const dd = document.createElement("dd");
+      dd.textContent = value;
+      if (mood) dd.classList.add(mood);
+      return [dt, dd];
+    })
+  );
+}
+
+function battleStats() {
   const { stats, round, enemy } = state;
-  const rows = [
+  const found = stats.secretFound;
+  return [
     ["Rounds", round],
     ["Damage dealt", stats.damageDealt],
     ["Damage taken", stats.damageTaken],
     ["HP healed", stats.healed],
     [
-      "Secret kill",
-      stats.secretKill
-        ? `✓ Found ${enemy.name}'s soft spot`
-        : "✗ Not this time... Hughie might know something",
+      "Weakness",
+      found ? `✓ Found ${enemy.name}'s weak spot` : "✗ Not this time... Hughie might know something",
+      found ? "yes" : "no",
     ],
   ];
-  const dl = $(statsId);
-  dl.replaceChildren(
-    ...rows.flatMap(([label, value]) => {
-      const dt = document.createElement("dt");
-      dt.textContent = label;
-      const dd = document.createElement("dd");
-      dd.textContent = value;
-      if (label === "Secret kill") dd.classList.add(stats.secretKill ? "yes" : "no");
-      return [dt, dd];
+}
+
+function onWin() {
+  const name = state.enemy.name;
+  const recruited = state.recruit;
+  fillStats("victory-stats", battleStats());
+  completeFloor(run, state);
+  save();
+  hud.lockMenu("VICTORY");
+
+  if (run.complete) return showEnding();
+
+  dialog.idle(recruited ? `${name} is on your side now!` : `${name} is down!`);
+  const next = floorSupe(run);
+  $("victory-text").textContent = recruited
+    ? `${name} switched sides! Next up, floor ${next.floor}: ${next.name}.`
+    : `You've stopped ${name}, but more of The Seven remain. Next up, floor ${next.floor}: ${next.name}.`;
+  openModal("victory-modal");
+}
+
+function onLoss() {
+  fillStats("defeat-stats", battleStats());
+  hud.lockMenu("DEFEAT");
+  dialog.idle("The Boys have fallen...");
+  $("retry-note").textContent = `Your team will be back in the shape it was at the start of floor ${run.floor}.`;
+  audio.track(MUSIC.defeat, { loop: false });
+  openModal("defeat-modal");
+}
+
+function showEnding() {
+  const t = run.totals;
+  fillStats("ending-stats", [
+    ["Total rounds", t.rounds],
+    ["Damage dealt", t.damageDealt],
+    ["Boys KO'd", t.kos],
+    ["Retries", t.retries],
+    ["Weaknesses found", `${run.secrets.length} / ${FLOORS.length}`, run.secrets.length === FLOORS.length ? "yes" : null],
+  ]);
+  $("ending-secrets").replaceChildren(
+    ...FLOORS.map((supe) => {
+      const li = document.createElement("li");
+      const found = run.secrets.includes(supe.id);
+      li.textContent = `${found ? "★" : "☆"} ${supe.name}`;
+      li.classList.toggle("found", found);
+      return li;
     })
   );
-  hud.lockMenu(state.outcome === "win" ? "VICTORY" : "DEFEAT");
-  dialog.idle(state.outcome === "win" ? `${enemy.name} is down!` : "The Boys have fallen...");
-  openModal(modalId);
+  dialog.idle("Vought Tower has fallen.");
+  openModal("ending-modal");
+}
+
+// ---------------------------------------------------------------------------------------
+//  FLOOR INTRO CARD
+// ---------------------------------------------------------------------------------------
+
+function showIntro() {
+  const supe = floorSupe(run);
+  $("intro-floor").textContent = `VOUGHT TOWER · FLOOR ${supe.floor} / ${FLOORS.length}`;
+  $("intro-name").textContent = supe.name.toUpperCase();
+  $("intro-portrait").src = supe.portrait;
+  $("intro-portrait").alt = supe.name;
+  $("intro-taunt").textContent = `“${supe.intro.taunt}”`;
+  $("intro-reaction").textContent = supe.intro.reaction;
+
+  const rest = run.rest;
+  const lines = [];
+  if (rest) {
+    if (rest.healed.length) lines.push(rest.healed.map((h) => `${h.name} +${h.amount} HP`).join(" · "));
+    lines.push("Everyone's SP is full");
+    if (rest.revived.length) lines.push(`${rest.revived.join(" & ")} back on their feet`);
+    if (rest.recruited) lines.push(`★ ${rest.recruited} has joined The Boys!`);
+  }
+  $("intro-rest").hidden = lines.length === 0;
+  $("intro-rest-list").replaceChildren(
+    ...lines.map((text) => {
+      const li = document.createElement("li");
+      li.textContent = text;
+      if (text.startsWith("★")) li.classList.add("recruit");
+      return li;
+    })
+  );
+
+  newBattle(); // the battlefield behind the card already shows the next floor
+  audio.track(MUSIC.intro);
+  openModal("intro-modal");
+}
+
+function beginFight() {
+  closeModals();
+  audio.track(floorSupe(run).music);
+  play(startBattle(state));
 }
 
 $("get-started").addEventListener("click", () => {
   closeModals();
-  audio.play();
-  play(startBattle(state));
+  showIntro();
 });
 
-document.querySelectorAll('[data-action="restart"]').forEach((btn) =>
-  btn.addEventListener("click", () => {
-    closeModals();
-    newBattle();
-    play(startBattle(state));
-  })
-);
+$("intro-fight").addEventListener("click", beginFight);
+
+$("next-floor").addEventListener("click", () => {
+  closeModals();
+  showIntro();
+});
+
+$("retry-floor").addEventListener("click", () => {
+  retryFloor(run);
+  save();
+  closeModals();
+  newBattle();
+  beginFight();
+});
+
+$("new-run").addEventListener("click", () => {
+  run = createRun();
+  save();
+  closeModals();
+  showIntro();
+});
 
 // Battle log drawer
 $("log-toggle").addEventListener("click", () => {
@@ -223,5 +352,14 @@ $("log-toggle").addEventListener("click", () => {
 //  GO
 // ---------------------------------------------------------------------------------------
 
-newBattle();
-$("get-started").focus();
+run = startRun();
+save();
+// A brand-new run gets the how-to-play welcome first; a continued one goes straight in
+if (run.floor === 1 && !run.totals.retries && !debugFloor) {
+  newBattle();
+  audio.track(MUSIC.intro);
+  $("get-started").focus();
+} else {
+  closeModals();
+  showIntro();
+}

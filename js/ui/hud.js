@@ -6,7 +6,7 @@
 // =======================================================================================
 
 import { BALANCE } from "../data/balance.js";
-import { ENEMY } from "../engine/battle.js";
+import { ENEMY, turnOrder } from "../engine/battle.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, className, text) => {
@@ -18,7 +18,7 @@ const el = (tag, className, text) => {
 
 export function createHud() {
   const units = new Map(); // id -> { name, short, hp, maxHp, sp, maxSp, ko, sprite, row }
-  let order = []; // party ids in turn order
+  let order = []; // unit ids in turn order (the enemy included)
 
   const commandList = $("command-list");
   const commandHelp = $("command-help");
@@ -29,9 +29,18 @@ export function createHud() {
   //  BUILD
   // -------------------------------------------------------------------------------------
 
-  function build(state) {
+  function build(state, { floorCount } = {}) {
     units.clear();
-    order = state.party.map((m) => m.id);
+    order = turnOrder(state);
+    const supe = state.enemy.def;
+
+    // This floor's look: background art + a recolor (sprites aren't affected)
+    const field = $("battlefield");
+    // (absolute URL: a relative one inside a CSS variable resolves against css/, not the page)
+    const art = new URL(supe.background.image, document.baseURI).href;
+    field.style.setProperty("--bg-image", `url("${art}")`);
+    field.style.setProperty("--bg-filter", supe.background.filter);
+    field.dataset.floor = supe.floor;
 
     // Enemy sprite + panel
     const enemySide = $("enemy-side");
@@ -40,7 +49,7 @@ export function createHud() {
     enemySprite.classList.add("enemy-sprite", `supe-${state.enemy.def.id}`);
     enemySide.append(enemySprite);
     $("enemy-name").textContent = state.enemy.name.toUpperCase();
-    $("floor-number").textContent = state.enemy.def.floor;
+    $("floor-number").textContent = floorCount ? `${supe.floor} / ${floorCount}` : supe.floor;
 
     const badges = $("enemy-badges");
     badges.replaceChildren();
@@ -50,6 +59,14 @@ export function createHud() {
       badges.append(badge);
     }
     setIntel(null);
+
+    // A gauge some Supes have (A-Train's heart rate)
+    const meter = $("enemy-meter");
+    meter.hidden = !supe.meter;
+    if (supe.meter) {
+      $("enemy-meter-label").textContent = supe.meter.label;
+      setMeter(state.enemy.meter, supe.meter.max);
+    }
 
     units.set(ENEMY, {
       name: state.enemy.name,
@@ -71,13 +88,16 @@ export function createHud() {
       const sprite = makeSprite(member.id, member.def.sprite, member.name);
       partySide.append(sprite);
 
-      const row = el("div", "party-row");
+      const row = el("div", member.ally ? "party-row ally" : "party-row");
       row.dataset.unit = member.id;
       const name = el("span", "party-name", member.short.toUpperCase());
       const hp = makeStat("HP");
-      const sp = makeStat("SP", "sp-bar");
-      row.append(name, hp.wrap, sp.wrap);
+      // Allies don't use SP: they act on their own
+      const sp = member.ally ? null : makeStat("SP", "sp-bar");
+      const tag = el("span", "ally-tag", "ALLY · ACTS ON HER OWN");
+      row.append(name, hp.wrap, sp ? sp.wrap : tag);
       partyPanel.append(row);
+      if (member.ally) sprite.classList.add("ally");
 
       units.set(member.id, {
         name: member.name,
@@ -91,20 +111,22 @@ export function createHud() {
         row,
         hpBar: hp.bar,
         hpText: hp.text,
-        spBar: sp.bar,
-        spText: sp.text,
+        spBar: sp?.bar,
+        spText: sp?.text,
       });
     }
 
     // Turn order strip
     const strip = $("turn-strip");
     strip.replaceChildren();
-    for (const id of [...order, ENEMY]) {
+    for (const id of order) {
       const chip = el("li", "turn-chip", units.get(id).short.toUpperCase());
       chip.dataset.unit = id;
       if (id === ENEMY) chip.classList.add("enemy");
+      if (state.party.find((m) => m.id === id)?.ally) chip.classList.add("ally");
       strip.append(chip);
     }
+    partySide.classList.toggle("crowded", state.party.length > 4);
 
     for (const [id, unit] of units) {
       paintHp(id);
@@ -184,6 +206,18 @@ export function createHud() {
     }
   }
 
+  function setMeter(value, max) {
+    const meter = $("enemy-meter");
+    const pct = value / max;
+    meter.querySelector(".bar > span").style.width = `${pct * 100}%`;
+    meter.querySelector(".bar").classList.toggle("danger", pct > 0.75);
+    $("enemy-meter-text").textContent = `${value}`;
+    meter.style.setProperty("--beat", `${Math.max(0.25, 60 / value)}s`); // pulses at the BPM
+    meter.classList.remove("jump");
+    void meter.offsetWidth;
+    meter.classList.add("jump");
+  }
+
   function setIntel(summary) {
     const text = $("intel-text");
     text.textContent = summary ?? "???";
@@ -207,10 +241,9 @@ export function createHud() {
       u.row?.classList.toggle("active", active);
     }
     // Turn strip: everyone before the actor has gone this round
-    const idx = actorId === ENEMY ? order.length : order.indexOf(actorId);
+    const idx = order.indexOf(actorId);
     for (const chip of document.querySelectorAll(".turn-chip")) {
-      const chipIdx =
-        chip.dataset.unit === ENEMY ? order.length : order.indexOf(chip.dataset.unit);
+      const chipIdx = order.indexOf(chip.dataset.unit);
       chip.classList.toggle("active", chipIdx === idx);
       chip.classList.toggle("done", chipIdx < idx);
     }
@@ -318,6 +351,7 @@ export function createHud() {
     setKO,
     float,
     setIntel,
+    setMeter,
     setActive,
     lockMenu,
     showMoves,
@@ -335,7 +369,7 @@ export function describeMove(move) {
       : "";
 
   const effects = {
-    attack: `${move.power} dmg${vsArmor}`,
+    attack: `${move.power * move.multiplier} dmg${vsArmor}`,
     invent: `Without intel: ${move.power} dmg${vsArmor}`,
     scout: `Reveals a weakness · ${move.armoredPower} dmg`,
     heal: `Heals ${move.power} HP · one teammate`,
@@ -346,7 +380,9 @@ export function describeMove(move) {
   };
 
   const lines = [];
-  if (move.exploit) lines.push("★ WEAKNESS KNOWN. This could change everything.");
+  if (move.exploit && move.multiplier > 1)
+    lines.push(`★ WEAKNESS KNOWN. Does ×${move.multiplier} damage to this Supe!`);
+  else if (move.exploit) lines.push("★ WEAKNESS KNOWN. This could change everything.");
   lines.push(move.desc);
   lines.push(`${effects[move.kind]} · ${hit} · ${move.cost ? `${move.cost} SP` : "free"}`);
   if (!move.available) lines.push(`✖ ${move.reason}`);
