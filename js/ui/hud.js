@@ -59,6 +59,7 @@ export function createHud() {
       badges.append(badge);
     }
     setIntel(null);
+    setPlan(null);
 
     // A gauge some Supes have (A-Train's heart rate)
     const meter = $("enemy-meter");
@@ -94,7 +95,8 @@ export function createHud() {
       const hp = makeStat("HP");
       // Allies don't use SP: they act on their own
       const sp = member.ally ? null : makeStat("SP", "sp-bar");
-      const tag = el("span", "ally-tag", "ALLY · ACTS ON HER OWN");
+      const tag = el("span", "ally-tag", "ALLY · AUTO");
+      tag.title = "Allies pick their own moves after The Boys act";
       row.append(name, hp.wrap, sp ? sp.wrap : tag);
       partyPanel.append(row);
       if (member.ally) sprite.classList.add("ally");
@@ -216,6 +218,48 @@ export function createHud() {
     meter.classList.remove("jump");
     void meter.offsetWidth;
     meter.classList.add("jump");
+  }
+
+  // Status effects from the tactical moves: badges on the Supe, a marker on a taunting Boy
+  const STATUS_LABEL = {
+    exposed: (r) => `EXPOSED ${r}`,
+    stunned: () => "STUNNED",
+    bugged: () => "BUGGED",
+  };
+
+  function setStatus(target, status, on, rounds) {
+    if (target !== ENEMY) {
+      const u = units.get(target);
+      u.row?.classList.toggle(status === "taunt" ? "taunting" : status, on);
+      if (u.row) u.row.title = on && status === "taunt" ? `${u.short} is drawing the Supe's fire` : "";
+      u.sprite.classList.toggle(status === "taunt" ? "taunting" : status, on);
+      return;
+    }
+    const badges = $("enemy-badges");
+    let badge = badges.querySelector(`[data-status="${status}"]`);
+    if (!on) return badge?.remove();
+    if (!badge) {
+      badge = el("span", `badge ${status}`);
+      badge.dataset.status = status;
+      badges.append(badge);
+    }
+    badge.textContent = STATUS_LABEL[status](rounds);
+  }
+
+  // The Supe's next move, once Hughie has bugged the room
+  const PLAN_HINT = {
+    attack: "hits one",
+    attackAll: "hits everyone",
+    execute: "insta-KO!",
+    heal: "heals",
+    dose: "doses up",
+  };
+
+  function setPlan(move) {
+    const text = $("next-text");
+    text.textContent = move ? `${move.name} · ${PLAN_HINT[move.kind] ?? ""}` : "???";
+    text.classList.toggle("known", Boolean(move));
+    text.classList.toggle("danger", move?.kind === "execute");
   }
 
   function setIntel(summary) {
@@ -351,6 +395,8 @@ export function createHud() {
     setKO,
     float,
     setIntel,
+    setStatus,
+    setPlan,
     setMeter,
     setActive,
     lockMenu,
@@ -362,10 +408,15 @@ export function createHud() {
 
 // Help-line text for a move: what it does, how hard, how likely, how much
 export function describeMove(move) {
-  const hit = move.kind === "rest" ? "Always works" : `${Math.round(move.hitChance * 100)}% hit`;
+  const hit =
+    move.kind === "rest" || move.kind === "taunt"
+      ? "Always works"
+      : move.kind === "stun"
+        ? `${Math.round(move.stunChance * 100)}% chance vs this Supe`
+        : `${Math.round(move.hitChance * 100)}% hit`;
   const vsArmor =
     move.armoredPower !== null && move.armoredPower !== move.power
-      ? ` (${move.armoredPower} vs armor)`
+      ? ` (${move.armoredPower} right now)`
       : "";
 
   const effects = {
@@ -377,6 +428,10 @@ export function describeMove(move) {
     revive: `Revives a KO'd teammate at ${Math.round(BALANCE.revivePercent * 100)}% HP`,
     talk: `Risky: ${move.power} self-damage if it goes badly`,
     rest: `+${move.power} SP · ends turn`,
+    expose: `Supe takes +${Math.round((move.amount ?? 0) * 100)}% damage for ${move.rounds} rounds`,
+    taunt: "Single-target attacks hit him until his next turn",
+    bug: "Shows the Supe's next move for the rest of the fight",
+    stun: "The Supe skips its next turn",
   };
 
   const lines = [];

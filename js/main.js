@@ -127,6 +127,12 @@ async function handle(e) {
     case "intel":
       hud.setIntel(e.summary);
       return;
+    case "status":
+      hud.setStatus(e.target, e.status, e.on, e.rounds);
+      return;
+    case "plan":
+      hud.setPlan(e.move);
+      return;
     case "meter":
       hud.setMeter(e.value, e.max);
       return pause(500);

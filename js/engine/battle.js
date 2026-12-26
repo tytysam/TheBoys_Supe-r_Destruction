@@ -18,6 +18,8 @@
 //    { type: "revive",  target, amount, hp }
 //    { type: "intel",   stage, summary }
 //    { type: "meter",   value, max }                  e.g. A-Train's heart rate
+//    { type: "status",  target, status, on, rounds? } exposed | taunt | stunned | bugged
+//    { type: "plan",    move: { name, kind } }        the Supe's NEXT move (room is bugged)
 //    { type: "message", text }                        effects come BEFORE their message
 //    { type: "win",     how: "ko" | "secret" }
 //    { type: "loss" }
@@ -40,6 +42,8 @@ export const CATCH_BREATH = {
 
 const OFFENSIVE = new Set(["attack", "scout", "talk", "invent"]);
 const TARGETED = new Set(["heal", "revive"]);
+const AT_ENEMY = new Set([...OFFENSIVE, "expose", "bug", "stun"]); // where a miss "lands"
+const NO_ROLL = new Set(["rest", "taunt", "stun"]); // never use the actor's accuracy
 
 export const fmt = (template = "", vars = {}) =>
   template.replace(/\{(\w+)\}/g, (_, key) => vars[key] ?? "");
@@ -94,6 +98,16 @@ export function createBattle({ boys, supe, allies = [], carry = {}, rng = Math.r
     notes: new Set(), // one-time messages already shown (armor, "just shoot him!", ...)
     outcome: null, // null | "win" | "loss"
     recruit: null, // ally id who joins The Boys after this fight
+    // Effects from the Boys' tactical moves. None of these carry over between floors.
+    fx: {
+      exposed: 0, // Case File: rounds left
+      exposedAmount: 0, //   ...and how much extra damage the Supe takes (0.25 = +25%)
+      taunt: null, // Come At Me: who single-target attacks must go to
+      bugged: false, // Bug the Room: the Supe's next move is announced
+      stunned: false, // Knockout Gas: the Supe skips its next turn
+      stunImmune: 0, //   ...then can't be gassed again until it has acted once
+    },
+    enemyPlan: null, // the Supe's next move, picked early once the room is bugged
     stats: {
       damageDealt: 0,
       damageTaken: 0,
@@ -113,7 +127,7 @@ export function startBattle(state) {
     if (checkOutcome(state, events)) return events;
   }
   state.activeIndex = nextLivingIndex(state, -1);
-  events.push({ type: "turnStart", actor: getActive(state).id, round: state.round });
+  beginTurn(state, getActive(state).id, events);
   return events;
 }
 
@@ -149,6 +163,12 @@ export function getMoves(state) {
       reason = move.text.unavailable ?? "No valid targets.";
     else if (move.kind === "healAll" && !state.party.some(hurt))
       reason = move.text.unavailable ?? "Everyone is already at full health.";
+    else if (move.kind === "bug" && state.fx.bugged)
+      reason = move.text.unavailable ?? "The room's already bugged.";
+    else if (move.kind === "stun" && state.fx.stunned)
+      reason = `${state.enemy.name} is already out cold.`;
+    else if (move.kind === "stun" && state.fx.stunImmune > 0)
+      reason = `${state.enemy.name} is still shaking off the last dose of gas.`;
     const exploit = findExploit(state, move.id);
     return {
       ...move,
@@ -158,6 +178,7 @@ export function getMoves(state) {
       exploit: Boolean(exploit),
       multiplier: exploit?.effect === "multiplier" ? exploit.multiplier : 1,
       hitChance: actor.accuracy,
+      stunChance: move.kind === "stun" ? stunChance(state) : null,
       armoredPower: OFFENSIVE.has(move.kind) ? armored(state, move.power) : null,
     };
   });
@@ -208,9 +229,9 @@ export function performMove(state, moveId, targetId = null) {
   actor.sp -= move.cost;
   events.push({ type: "sp", target: actor.id, amount: -move.cost, sp: actor.sp });
 
-  const hit = move.kind === "rest" || state.rng() < actor.accuracy;
+  const hit = NO_ROLL.has(move.kind) || state.rng() < actor.accuracy;
   if (!hit) {
-    events.push({ type: "miss", target: target?.id ?? (OFFENSIVE.has(move.kind) ? ENEMY : actor.id) });
+    events.push({ type: "miss", target: target?.id ?? (AT_ENEMY.has(move.kind) ? ENEMY : actor.id) });
     events.push({ type: "message", text: fmt(move.text.miss, vars) });
   } else {
     resolveMove(state, actor, move, target, vars, events);
@@ -310,6 +331,48 @@ function resolveMove(state, actor, move, target, vars, events) {
       return;
     }
 
+    case "expose": {
+      // Case File: everyone hits harder for a few rounds (recasting refreshes, never stacks)
+      state.fx.exposed = move.rounds;
+      state.fx.exposedAmount = move.amount;
+      events.push({ type: "status", target: ENEMY, status: "exposed", on: true, rounds: move.rounds });
+      events.push({
+        type: "message",
+        text: fmt(move.text.hit, { ...vars, pct: Math.round(move.amount * 100), rounds: move.rounds }),
+      });
+      return;
+    }
+
+    case "taunt": {
+      // Come At Me: single-target attacks go to the taunter until their next turn
+      state.fx.taunt = actor.id;
+      events.push({ type: "status", target: actor.id, status: "taunt", on: true });
+      events.push({ type: "message", text: fmt(move.text.hit, vars) });
+      return;
+    }
+
+    case "bug": {
+      // Bug the Room: from now on, the Supe's next move is announced ahead of time
+      state.fx.bugged = true;
+      events.push({ type: "status", target: ENEMY, status: "bugged", on: true });
+      events.push({ type: "message", text: fmt(move.text.hit, vars) });
+      announcePlan(state, events);
+      return;
+    }
+
+    case "stun": {
+      // Knockout Gas: one roll against the Supe's resistance, no matter who throws it
+      if (state.rng() >= stunChance(state)) {
+        events.push({ type: "miss", target: ENEMY });
+        events.push({ type: "message", text: fmt(move.text.miss, vars) });
+        return;
+      }
+      state.fx.stunned = true;
+      events.push({ type: "status", target: ENEMY, status: "stunned", on: true });
+      events.push({ type: "message", text: fmt(move.text.hit, vars) });
+      return;
+    }
+
     case "revive": {
       const amount = Math.round(target.maxHp * BALANCE.revivePercent);
       target.hp = amount;
@@ -358,15 +421,44 @@ function allyTurn(state, ally, events) {
 //  ENEMY TURN
 // ---------------------------------------------------------------------------------------
 
+// What the Supe will do next. Don't plan a heal at full HP.
+function planEnemyMove(state) {
+  const enemy = state.enemy;
+  const options = enemy.def.moves.filter((m) => m.kind !== "heal" || enemy.hp < enemy.maxHp);
+  return weightedPick(options, state.rng);
+}
+
+// With the room bugged, pick the next move now and tell the player
+function announcePlan(state, events) {
+  if (!state.fx.bugged || !alive(state.enemy)) return;
+  state.enemyPlan = planEnemyMove(state);
+  const { name, kind } = state.enemyPlan;
+  events.push({ type: "plan", move: { name, kind } });
+}
+
 function enemyTurn(state, events) {
   const enemy = state.enemy;
+  const fx = state.fx;
   events.push({ type: "turnStart", actor: ENEMY, round: state.round });
 
-  // Don't waste a turn healing at full HP
-  const options = enemy.def.moves.filter(
-    (m) => m.kind !== "heal" || enemy.hp < enemy.maxHp
-  );
-  const move = weightedPick(options, state.rng);
+  // Gassed: lose this turn (a bugged plan just waits for the next one)
+  if (fx.stunned) {
+    fx.stunned = false;
+    fx.stunImmune = 1;
+    events.push({ type: "status", target: ENEMY, status: "stunned", on: false });
+    events.push({ type: "message", text: `${enemy.name} is out cold and can't move!` });
+    return;
+  }
+  if (fx.stunImmune > 0) fx.stunImmune -= 1;
+
+  const move = state.enemyPlan ?? planEnemyMove(state);
+  state.enemyPlan = null;
+  runEnemyMove(state, move, events);
+  if (state.party.some((m) => isBoy(m) && alive(m))) announcePlan(state, events);
+}
+
+function runEnemyMove(state, move, events) {
+  const enemy = state.enemy;
   const living = state.party.filter(alive);
   const power = move.power + (move.kind === "attack" || move.kind === "attackAll" ? enemy.powerBonus : 0);
 
@@ -378,7 +470,7 @@ function enemyTurn(state, events) {
 
   switch (move.kind) {
     case "attack": {
-      const target = pickTarget(living, state.rng);
+      const target = singleTarget(state, living);
       dealDamage(state, target, power, events);
       events.push({ type: "message", text: fmt(move.text.hit, { target: target.name, amount: power }) });
       return;
@@ -390,7 +482,7 @@ function enemyTurn(state, events) {
     }
     case "execute": {
       // Homelander's Heat Vision: whoever it hits is out, no matter their HP
-      const target = pickTarget(living, state.rng);
+      const target = singleTarget(state, living);
       dealDamage(state, target, target.hp, events);
       events.push({ type: "message", text: fmt(move.text.hit, { target: target.name }) });
       return;
@@ -442,7 +534,7 @@ function advanceTurn(state, events) {
   const next = nextLivingIndex(state, state.activeIndex);
   if (next !== -1) {
     state.activeIndex = next;
-    events.push({ type: "turnStart", actor: state.party[next].id, round: state.round });
+    beginTurn(state, state.party[next].id, events);
     return;
   }
 
@@ -466,6 +558,17 @@ function advanceTurn(state, events) {
       events.push({ type: "sp", target: member.id, amount: gained, sp: member.sp });
     }
   }
+  // Case File wears off
+  if (state.fx.exposed > 0) {
+    state.fx.exposed -= 1;
+    events.push({
+      type: "status",
+      target: ENEMY,
+      status: "exposed",
+      on: state.fx.exposed > 0,
+      rounds: state.fx.exposed,
+    });
+  }
   state.round += 1;
 
   if (state.enemy.def.actsFirst) {
@@ -474,7 +577,18 @@ function advanceTurn(state, events) {
   }
 
   state.activeIndex = nextLivingIndex(state, -1);
-  events.push({ type: "turnStart", actor: getActive(state).id, round: state.round });
+  beginTurn(state, getActive(state).id, events);
+}
+
+// A Boy's turn starts. Their own taunt (Come At Me) ends here.
+function beginTurn(state, id, events) {
+  if (state.fx.taunt === id) endTaunt(state, events);
+  events.push({ type: "turnStart", actor: id, round: state.round });
+}
+
+function endTaunt(state, events) {
+  events.push({ type: "status", target: state.fx.taunt, status: "taunt", on: false });
+  state.fx.taunt = null;
 }
 
 // Returns true (and emits exactly one win/loss event) once the battle is decided.
@@ -509,9 +623,19 @@ const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
 
 const pickTarget = (living, rng) => living[Math.floor(rng() * living.length)];
 
-// Damage after the enemy's armor (always at least 1)
+// A taunting Boy pulls every single-target attack onto themselves
+function singleTarget(state, living) {
+  const taunter = living.find((m) => m.id === state.fx.taunt);
+  return taunter ?? pickTarget(living, state.rng);
+}
+
+const stunChance = (state) => state.enemy.def.stunChance ?? BALANCE.stunChance;
+
+// Damage after the enemy's armor and Case File (always at least 1).
+// Fixed weakness damage (PB&J, molotov, sonic) never goes through here.
 function armored(state, power) {
-  return Math.max(1, Math.round(power * state.enemy.armor));
+  const exposed = state.fx.exposed > 0 ? 1 + state.fx.exposedAmount : 1;
+  return Math.max(1, Math.round(power * state.enemy.armor * exposed));
 }
 
 // Show a message only the first time it comes up in this battle
@@ -529,6 +653,7 @@ function dealDamage(state, unit, amount, events) {
   events.push({ type: "damage", target: unit.id, amount: dealt, hp: unit.hp });
   if (unit.hp === 0) {
     if (unit.id !== ENEMY && isBoy(unit)) state.stats.kos += 1;
+    if (state.fx.taunt === unit.id) endTaunt(state, events);
     events.push({ type: "ko", target: unit.id });
   }
 }

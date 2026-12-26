@@ -469,6 +469,10 @@ button {
   display: flex;
   gap: 6px;
   margin: 8px 0;
+  /* always one badge tall, so a status appearing mid-fight never moves the panel */
+  min-height: 19px;
+  overflow: hidden;
+  white-space: nowrap;
 }
 
 .badge {
@@ -549,6 +553,51 @@ button {
   color: var(--ink-dim);
 }
 
+/* Status badges from the tactical moves */
+.badge.exposed {
+  color: var(--navy);
+  background: var(--gold);
+}
+
+.badge.stunned {
+  background: #5b3b86;
+  border: 1px solid #c9a8ff;
+  animation: blink 1.2s steps(2) infinite;
+}
+
+.badge.bugged {
+  background: #1f5a3a;
+  border: 1px solid var(--hp);
+}
+
+.intel.next {
+  margin-top: 4px;
+}
+
+.intel-text.danger {
+  color: var(--hp-danger);
+  animation: blink 0.8s steps(2) infinite;
+}
+
+/* Come At Me: Butcher is drawing fire */
+.party-row.taunting {
+  border-left-color: var(--hp-danger);
+}
+
+.party-row.taunting .party-name {
+  color: var(--hp-danger);
+}
+
+.party-row.taunting .party-name::after {
+  content: "!";
+  margin-left: 4px;
+  animation: blink 0.8s steps(2) infinite;
+}
+
+.sprite.taunting img {
+  filter: drop-shadow(0 0 5px var(--hp-danger)) drop-shadow(0 4px 0 rgba(0, 0, 0, 0.35));
+}
+
 .intel-text.known {
   color: var(--gold);
   font-weight: 700;
@@ -614,7 +663,7 @@ button {
 .command-list {
   --cmd-row: clamp(28px, 3.4vh, 34px);
   display: grid;
-  grid-template-rows: repeat(4, var(--cmd-row));
+  grid-template-rows: repeat(5, var(--cmd-row));
   gap: 3px;
 }
 

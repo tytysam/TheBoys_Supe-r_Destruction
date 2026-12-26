@@ -4,10 +4,13 @@
 //    npm run simulate -- 3000    more games per row (default 2000)
 //
 //  Bots:
-//    brute   heals when someone's hurting, otherwise its strongest attack. Never scouts.
-//    smart   brute + scouts with Hughie until the intel runs out, then uses the weakness.
+//    brute      heals when someone's hurting, otherwise its strongest attack. Only the
+//               original moves: the "obvious play" baseline. Never scouts.
+//    tactician  brute + the tactical moves (Case File, Come At Me, Bug the Room, Knockout
+//               Gas), used sensibly. Never uses weaknesses.
+//    smart      tactician + scouts with Hughie until the intel runs out, then exploits.
 //
-//  "Floor" rows start the team at full health (allies included from floor 5 for smart,
+//  "Floor" rows start the team at full health (allies included from floor 5 for smart only,
 //  as if Starlight had been recruited). "Run" rows climb all 7 floors with carry-over HP,
 //  rest stops, and retries (a run gives up after 3 losses on one floor).
 // =======================================================================================
@@ -42,9 +45,45 @@ const strongest = (moves) =>
     .filter((m) => m.kind === "attack" || m.kind === "invent")
     .sort((a, b) => b.armoredPower * b.multiplier - a.armoredPower * a.multiplier)[0];
 
+const BIG_HIT = 240;
+
+// The tactical moves, when they're worth a turn
+function tactics(state, moves) {
+  const byKind = (kind) => moves.find((m) => m.kind === kind);
+  const plan = state.enemyPlan;
+  const danger =
+    plan &&
+    (plan.kind === "execute" || plan.kind === "attackAll" || (plan.power ?? 0) + state.enemy.powerBonus >= BIG_HIT);
+
+  // Hughie: bug the room first thing
+  if (byKind("bug")) return byKind("bug");
+  // Frenchie: gas a big hit before it lands, if the odds are decent (or it's Heat Vision)
+  const gas = byKind("stun");
+  if (gas && danger && (gas.stunChance >= 0.45 || plan.kind === "execute")) return gas;
+  // Butcher: draw fire off a hurting teammate (never into Heat Vision)
+  const fragile = state.party.some((m) => m.hp > 0 && m.id !== "butcher" && pct(m) < 0.45);
+  const butcher = state.party.find((m) => m.id === "butcher");
+  if (
+    byKind("taunt") &&
+    fragile &&
+    pct(butcher) > 0.5 &&
+    (!plan || plan.kind === "attack")
+  )
+    return byKind("taunt");
+  // M.M.: keep the Supe exposed
+  if (state.fx.exposed === 0 && byKind("expose")) return byKind("expose");
+  return null;
+}
+
+const ORIGINAL = new Set(["attack", "invent", "heal", "healAll", "revive", "scout", "talk", "rest"]);
+
 export const BOTS = {
   brute(state, moves) {
-    return support(state, moves) ?? strongest(moves) ?? moves.at(-1);
+    const basic = moves.filter((m) => ORIGINAL.has(m.kind));
+    return support(state, basic) ?? strongest(basic) ?? basic.at(-1);
+  },
+  tactician(state, moves) {
+    return support(state, moves) ?? tactics(state, moves) ?? strongest(moves) ?? moves.at(-1);
   },
   smart(state, moves) {
     const help = support(state, moves);
@@ -54,7 +93,7 @@ export const BOTS = {
     const intel = state.enemy.def.intel ?? [];
     const scout = moves.find((m) => m.kind === "scout" && state.intelStage < intel.length);
     if (scout) return scout;
-    return strongest(moves) ?? moves.at(-1);
+    return tactics(state, moves) ?? strongest(moves) ?? moves.at(-1);
   },
 };
 
@@ -121,17 +160,19 @@ const p = (x) => `${Math.round(x * 100)}%`.padStart(5);
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   console.log(`\nPER FLOOR (full health, ${N} fights each)`);
-  console.log("floor  supe          brute win  rounds | smart win  rounds  secret");
+  console.log("floor  supe          brute   rnds | tactician  rnds | smart   rnds  secret");
   for (const supe of FLOORS) {
     const b = floorRow(supe, "brute");
+    const t = floorRow(supe, "tactician");
     const s = floorRow(supe, "smart");
+    const cell = (r) => `${p(r.wins)}   ${String(r.rounds).padStart(4)}`;
     console.log(
-      `${String(supe.floor).padStart(3)}    ${supe.name.padEnd(12)}  ${p(b.wins)}     ${String(b.rounds).padStart(4)}  | ${p(s.wins)}     ${String(s.rounds).padStart(4)}   ${p(s.secrets)}`
+      `${String(supe.floor).padStart(3)}    ${supe.name.padEnd(12)}  ${cell(b)} |  ${cell(t)}   | ${cell(s)}  ${p(s.secrets)}`
     );
   }
 
   console.log(`\nFULL RUNS (${N} each, carry-over + rest stops, ≤3 retries per floor)`);
-  for (const botName of ["brute", "smart"]) {
+  for (const botName of ["brute", "tactician", "smart"]) {
     const r = runRow(botName);
     const reach = r.reached.map((n, i) => `F${i + 1} ${p(n / N)}`).join(" ");
     console.log(`${botName.padEnd(6)} cleared ${p(r.cleared)} · median retries ${r.retries}\n       reached: ${reach}`);

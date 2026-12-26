@@ -29,6 +29,7 @@
 //                  "damage"      a big fixed hit (`damage`, armor ignored)
 //                  "multiplier"  the move works as normal × `multiplier` (`text` shows once)
 //                  "recruit"     the fight ends and `recruit` (an ally id) joins The Boys
+//    stunChance  how likely Frenchie's Knockout Gas is to work (default in BALANCE)
 //    actsFirst   the Supe moves at the START of every round, before The Boys
 //    meter       { label, start, perDose, max, burstText }: a gauge that "dose" moves
 //                fill; when it's full, the Supe goes down (A-Train's heart)
@@ -345,6 +346,7 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "blackNoir",
+    stunChance: 0.45,
     background: { image: "assets/backgrounds/battle-background-2.png", filter: "grayscale(1) brightness(0.45) contrast(1.2)" },
     music: "assets/audio/Common Fight.ogg",
     portrait: "assets/char-profile/black-noir_profile.png",
@@ -493,6 +495,7 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "homelander",
+    stunChance: 0.3,
     background: { image: "assets/backgrounds/battle-background-1.png", filter: "none" },
     music: "assets/audio/Never Surrender.ogg",
     portrait: "assets/char-profile/homelander_profile.png",

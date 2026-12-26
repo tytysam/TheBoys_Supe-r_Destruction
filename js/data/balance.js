@@ -18,6 +18,9 @@ export const BALANCE = {
   restReviveHpPercent: 0.25, // KO'd members get back up with this fraction
   // SP is always fully restored at the rest stop
 
+  // Knockout Gas: chance the Supe skips its next turn (a Supe can override with `stunChance`)
+  stunChance: 0.6,
+
   // HP-bar color thresholds (fraction of max HP)
   hpWarn: 0.5,
   hpDanger: 0.25,
