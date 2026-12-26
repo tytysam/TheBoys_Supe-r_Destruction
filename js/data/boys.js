@@ -13,7 +13,11 @@
 //    id      unique id (Supes reference these in their `weaknesses`)
 //    name    shown on the action button
 //    cost    SP spent on every attempt, hit or miss
-//    kind    attack | heal | healAll | revive | scout | talk | invent
+//    kind    attack | heal | healAll | revive | scout | talk | invent, plus the tactical moves:
+//            expose  the Supe takes +`amount` damage for `rounds` rounds (Case File)
+//            taunt   single-target enemy attacks hit this Boy until their next turn (always works)
+//            bug     reveals the Supe's next move for the rest of the fight (once per fight)
+//            stun    the Supe skips its next turn, at the Supe's `stunChance` (Knockout Gas)
 //    power   damage dealt (attack/scout/invent), HP healed (heal/healAll), or self-damage (talk)
 //    desc    one-liner shown in the help line when the move is hovered/focused
 //    text    battle messages. {actor} {target} {amount} get filled in.
@@ -76,6 +80,19 @@ export const BOYS = [
             "Bloody brilliant – everyone's still alive and doesn't need revived!",
         },
       },
+      {
+        id: "caseFile",
+        name: "Case File",
+        cost: 20,
+        kind: "expose",
+        amount: 0.3, // the Supe takes +30% damage...
+        rounds: 3, // ...for this many rounds
+        desc: "M.M. keeps meticulous files on every Supe. He points out the weak spots so the whole team hits harder.",
+        text: {
+          hit: "M.M. flipped open his file on {target}. Every scar, every blind spot, all of it color-coded...\n{target} is EXPOSED: the team does +{pct}% damage for {rounds} rounds!",
+          miss: "M.M. couldn't find the right page in time. Somebody's been messing with his filing system...",
+        },
+      },
     ],
   },
 
@@ -129,6 +146,16 @@ export const BOYS = [
         text: {
           hit: "F*CKIN' DIABOLICAL, MATE. Butcher hit {target} for {amount} damage!",
           miss: "Bollocks, Butcher's attack missed!",
+        },
+      },
+      {
+        id: "comeAtMe",
+        name: "Come At Me",
+        cost: 15,
+        kind: "taunt",
+        desc: "Butcher gets right in the Supe's face. Their single-target attacks go to him until his next turn.",
+        text: {
+          hit: "Oi! Over here, you overpaid lunchbox mascot! Let's see what you've got.\n{target} only has eyes for Butcher now.",
         },
       },
     ],
@@ -187,6 +214,18 @@ export const BOYS = [
           miss: "Missed? How in the hell did you miss?! Damnit Hughie...",
         },
       },
+      {
+        id: "bugTheRoom",
+        name: "Bug the Room",
+        cost: 20,
+        kind: "bug",
+        desc: "Hughie plants a listening device. For the rest of the fight, you'll know the Supe's next move before they make it.",
+        text: {
+          hit: "Hughie slipped a bug under the furniture. Now The Boys can hear every move {target} plans before they make it.",
+          miss: "Hughie fumbled the bug and it rolled under the rug... Smooth, mate. Real smooth.",
+          unavailable: "The room's already bugged. Hughie's listening!",
+        },
+      },
     ],
   },
 
@@ -240,6 +279,17 @@ export const BOYS = [
         text: {
           hit: "Frenchie cobbled together... something. It sparked, it smoked, and it hit {target} for {amount} damage. Without the right intel, it's just a very expensive firecracker.",
           miss: "Zut-alors! Frenchie's attack missed...",
+        },
+      },
+      {
+        id: "knockoutGas",
+        name: "Knockout Gas",
+        cost: 25,
+        kind: "stun",
+        desc: "A little something Frenchie cooked up in the kitchen. It might put the Supe to sleep for a turn.",
+        text: {
+          hit: "Frenchie lobbed a canister of his special recipe. {target} is out like a light!\nThey'll lose their next turn.",
+          miss: "{target} held their breath through Frenchie's gas. Merde! Wasted a good batch.",
         },
       },
     ],

@@ -20,8 +20,17 @@
         <div class="sub-title"><h1>SUPE-R DESTRUCTION</h1></div>
         <div class="menu">
           <ul>
+            <!-- js/title.js shows CONTINUE + NEW RUN instead when there's a saved run -->
+            <li id="continue-item" hidden>
+              <a href="level-one.html" class="btn" id="continue-btn">Continue</a>
+            </li>
             <li>
-              <a href="level-one.html" class="btn">Play Game</a>
+              <a href="level-one.html?new" class="btn" id="play-btn">Play Game</a>
+            </li>
+            <li id="confirm-item" class="confirm" hidden>
+              <span id="confirm-text">Start over? Your saved run will be lost.</span>
+              <a href="level-one.html?new" class="btn" id="confirm-yes">Yes, start over</a>
+              <button type="button" class="btn" id="confirm-no">Never mind</button>
             </li>
             <li>
               <a href="game-instructions.html" class="btn">Game Instructions</a>

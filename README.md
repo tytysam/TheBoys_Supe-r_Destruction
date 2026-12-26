@@ -29,7 +29,8 @@ The game uses ES modules, so it needs to be served over HTTP. Double-clicking `i
 npm install
 npm run dev          # Cloudflare dev server (same asset handling as production)
 npm start            # or any static server: npx serve . / python3 -m http.server
-npm test             # battle-engine tests (node --test)
+npm test             # battle-engine + run tests (node --test)
+npm run simulate     # balance check: win rates per floor and for full runs
 ```
 
 ### Deployment
@@ -38,7 +39,7 @@ Hosted on Cloudflare as an assets-only Worker (`cloudflare.config.ts` + `wrangle
 Pushes to `master` deploy automatically via Workers Builds. To deploy by hand: `npm run deploy`.
 Anything that shouldn't be public (tests, tooling, docs) is listed in `.assetsignore`.
 
-Dev shortcuts: `level-one.html?debug=win` starts Translucent at 1 HP, and `?debug=lose` starts The Boys at 1 HP.
+Dev shortcuts (these never touch your saved run): `level-one.html?floor=5` starts a fresh run on that floor (Starlight joins from floor 5), `?debug=win` starts the Supe at 1 HP, and `?debug=lose` starts The Boys at 1 HP. Combine them: `?floor=7&debug=win`.
 
 ### Project layout
 

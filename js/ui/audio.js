@@ -25,6 +25,7 @@ const saveMuted = (muted) => {
 export function setupAudio(audioEl, toggleBtn) {
   audioEl.volume = VOLUME;
   let muted = readMuted();
+  let unlocked = false; // browsers only allow play() after the first gesture
 
   const paint = () => {
     toggleBtn.textContent = muted ? "♪ OFF" : "♪ ON";
@@ -33,7 +34,19 @@ export function setupAudio(audioEl, toggleBtn) {
   };
 
   const play = () => {
+    unlocked = true;
     if (!muted && audioEl.paused) audioEl.play().catch(() => {});
+  };
+
+  // Switch to another song (intro card, battle, boss, defeat...). Same song = keep going.
+  const track = (src, { loop = true } = {}) => {
+    const url = new URL(src, document.baseURI).href;
+    audioEl.loop = loop;
+    if (audioEl.src !== url) {
+      audioEl.src = url;
+      audioEl.currentTime = 0;
+    }
+    if (unlocked) play();
   };
 
   // First gesture anywhere (except on the toggle itself) starts the music
@@ -53,5 +66,5 @@ export function setupAudio(audioEl, toggleBtn) {
   });
 
   paint();
-  return { play };
+  return { play, track };
 }
