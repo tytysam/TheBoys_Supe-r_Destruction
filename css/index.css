@@ -141,7 +141,13 @@ li > button.btn:focus-visible {
   top: 12px;
   right: 12px;
   z-index: 10;
+  /* fixed width: the widest label is reserved invisibly in the same grid cell */
+  display: inline-grid;
+  place-items: center;
+  /* one-em line box + the font's empty bottom row added on top: see style.css */
   padding: 6px 8px;
+  padding-top: calc(6px + round(0.125em, 1px));
+  line-height: 1;
   font-family: "Press Start 2P";
   font-size: 11px;
   color: #e7dfe7;
@@ -151,8 +157,28 @@ li > button.btn:focus-visible {
   cursor: pointer;
 }
 
+.audio-toggle > .toggle-label,
+.audio-toggle::after {
+  grid-area: 1 / 1;
+}
+
+.audio-toggle::after {
+  content: attr(data-widest);
+  visibility: hidden;
+}
+
 .audio-toggle[aria-pressed="false"] {
   opacity: 0.6;
+}
+
+/* Tablet / phone: bottom-right, like the battle screen */
+@media (max-width: 1180px) {
+  .audio-toggle {
+    top: auto;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    font-size: 9px;
+  }
 }
 
 @media (max-width: 640px) {

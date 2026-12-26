@@ -17,10 +17,11 @@
 //    music       battle track for this floor
 //    portrait    shown on the floor's intro card
 //    intro       { taunt, reaction }: the intro card's two lines. Draft lines: edit freely!
+//    hint        the nudge shown on the INTEL row when the player turns HINTS on. Edit freely!
 //    armor       damage multiplier on everything The Boys throw at him (1 = normal)
 //    armorNote   shown the first time armor soaks a hit
 //    intel       what Hughie's Tactical Nous reveals, one stage per successful scout.
-//                `text` = the dialog line, `summary` = the short line on the INTEL panel
+//                `text` = the dialog line, `summary` = the short line on the INTEL row
 //    weaknesses  special outcomes when a Boy uses `moveId` against this Supe.
 //                `intel` = how many scouts are needed first (0 = always works)
 //                `moveIds` = several moves that share one weakness
@@ -47,6 +48,7 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "translucent",
+    hint: "Bullets bounce right off him... Hughie might spot a softer way in.",
     background: { image: "assets/backgrounds/battle-background-2.png", filter: "none" },
     music: "assets/audio/Common Fight.ogg",
     portrait: "assets/char-profile/translucent_profile.png",
@@ -57,7 +59,7 @@ export const SUPES = [
     floor: 1,
     ready: true,
     name: "Translucent",
-    hp: 1000,
+    hp: 1100,
     armor: 0.5,
     armorNote:
       "Translucent's carbon skin soaked up half of it... Bullets and blades barely scratch him. Maybe Hughie can find a soft spot?",
@@ -122,6 +124,7 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "theDeep",
+    hint: "He's a long way from the ocean. Hughie might have thoughts.",
     background: { image: "assets/backgrounds/battle-background-2.png", filter: "sepia(1) hue-rotate(175deg) saturate(3) brightness(0.75)" },
     music: "assets/audio/Common Fight.ogg",
     portrait: "assets/char-profile/the-deep_profile.png",
@@ -132,7 +135,7 @@ export const SUPES = [
     floor: 2,
     ready: true,
     name: "The Deep",
-    hp: 2400,
+    hp: 2650,
     armor: 1,
     sprite: "assets/char-full-figure/the-deep_full-figure.png",
     intel: [
@@ -193,11 +196,12 @@ export const SUPES = [
 
   ///////////////////////////////////////////////////////////////////////////////////////
   // A-Train. He killed Hughie Campbell's girlfriend, Robin. He ran through her.
-  // TODO when built: A-Train acts first every round, and Compound-V raises his heartbeat;
-  // three doses and his heart gives out.
+  // A-Train acts first every round, and each dose of Compound-V raises his heart rate;
+  // four doses and his heart gives out.
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "aTrain",
+    hint: "Keep an eye on his heart rate. Just surviving might be enough.",
     background: { image: "assets/backgrounds/battle-background-2.png", filter: "sepia(1) hue-rotate(220deg) saturate(2.5) brightness(0.8)" },
     music: "assets/audio/Common Fight.ogg",
     portrait: "assets/char-profile/a-train_profile.png",
@@ -208,13 +212,13 @@ export const SUPES = [
     floor: 3,
     ready: true,
     name: "A-Train",
-    hp: 2400,
+    hp: 2650,
     armor: 1,
     actsFirst: true,
     meter: {
       label: "BPM",
       start: 90,
-      perDose: 60,
+      perDose: 45,
       max: 270,
       burstText: "A-Train clutched his chest... His heart couldn't take one more hit of V.\n\nA-Train is down!",
     },
@@ -271,6 +275,7 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "starlight",
+    hint: "She doesn't seem to want this fight. Find out why.",
     background: { image: "assets/backgrounds/battle-background-2.png", filter: "sepia(1) hue-rotate(10deg) saturate(1.6) brightness(1.1)" },
     music: "assets/audio/Common Fight.ogg",
     portrait: "assets/char-profile/starlight_profile.png",
@@ -281,7 +286,7 @@ export const SUPES = [
     floor: 4,
     ready: true,
     name: "Starlight",
-    hp: 2600,
+    hp: 2850,
     armor: 1,
     sprite: "assets/char-full-figure/starlight_full-figure.png",
     intel: [
@@ -346,6 +351,7 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "blackNoir",
+    hint: "Word is he has a serious allergy.",
     stunChance: 0.45,
     background: { image: "assets/backgrounds/battle-background-2.png", filter: "grayscale(1) brightness(0.45) contrast(1.2)" },
     music: "assets/audio/Common Fight.ogg",
@@ -421,6 +427,7 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "lamplighter",
+    hint: "Hughie suspects a very ironic weakness.",
     background: { image: "assets/backgrounds/battle-background-2.png", filter: "sepia(1) hue-rotate(-40deg) saturate(3.5) brightness(0.75)" },
     music: "assets/audio/Common Fight.ogg",
     portrait: "assets/char-profile/lamplighter_profile.png",
@@ -495,6 +502,7 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "homelander",
+    hint: "Hughie will need to dig more than once on this one.",
     stunChance: 0.3,
     background: { image: "assets/backgrounds/battle-background-1.png", filter: "none" },
     music: "assets/audio/Never Surrender.ogg",

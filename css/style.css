@@ -81,8 +81,10 @@ button {
   position: relative;
   min-height: 0;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
+  /* sprites are sized in cqh: they scale with the battlefield, not the window */
+  container-type: size;
   background: #000;
   border-radius: 7px;
   overflow: hidden;
@@ -116,7 +118,8 @@ button {
 }
 
 .floor-tag {
-  padding: 6px 8px;
+  --py: 6px;
+  padding: var(--py) 8px;
   background: rgba(0, 32, 64, 0.85);
   border: 2px solid var(--teal);
   border-radius: 4px;
@@ -135,7 +138,8 @@ button {
 }
 
 .turn-chip {
-  padding: 5px 7px;
+  --py: 5px;
+  padding: var(--py) 7px;
   background: rgba(0, 32, 64, 0.85);
   border: 2px solid var(--teal);
   border-radius: 4px;
@@ -173,8 +177,18 @@ button {
   opacity: 1;
 }
 
-.audio-toggle {
-  padding: 6px 8px;
+.toggles {
+  display: flex;
+  gap: 6px;
+}
+
+/* Fixed-width toggles: the widest label is reserved in the same grid cell (invisible),
+   so switching ON/OFF never changes the button's width */
+.pill-toggle {
+  display: inline-grid;
+  place-items: center;
+  --py: 6px;
+  padding: var(--py) 8px;
   font-family: var(--pixel);
   font-size: inherit;
   background: rgba(0, 32, 64, 0.85);
@@ -184,15 +198,47 @@ button {
   white-space: nowrap;
 }
 
-.audio-toggle[aria-pressed="false"] {
+.pill-toggle > .toggle-label,
+.pill-toggle::after {
+  grid-area: 1 / 1;
+}
+
+.pill-toggle::after {
+  content: attr(data-widest);
+  visibility: hidden;
+}
+
+.pill-toggle[aria-pressed="false"] {
   opacity: 0.6;
+}
+
+/* Hints: the "on" state is the notable one */
+#hints-toggle[aria-pressed="true"] {
+  border-color: var(--gold);
+  color: var(--gold);
+}
+
+/* Both sides on one centered stage, so they read as one scene on wide screens */
+.stage {
+  grid-area: 2 / 1;
+  width: 100%;
+  max-width: 190cqh;
+  min-height: 0;
+  margin-inline: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  /* sprite sizes: heroes ~3/4 of the Supe's height */
+  --supe-h: 52cqh;
+  --hero-h: calc(var(--supe-h) * 0.75);
+  --step: calc(var(--hero-h) * 0.4); /* diagonal offset per hero */
+  --overlap: 0.6; /* how much of the hero above each hero tucks behind */
 }
 
 .enemy-side {
   display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-bottom: 4vh;
+  align-items: flex-end;
+  justify-content: flex-end;
+  padding: 0 8cqh 9cqh 0;
 }
 
 .party-side {
@@ -200,20 +246,25 @@ button {
   flex-direction: column;
   align-items: flex-end;
   justify-content: center;
-  gap: 0;
-  padding-right: 10%;
+  padding: 0 6cqh 2cqh 0;
 }
 
-/* FF-style diagonal stagger */
-.party-side .sprite:nth-child(2) { margin-right: 2.5vw; }
-.party-side .sprite:nth-child(3) { margin-right: 5vw; }
-.party-side .sprite:nth-child(4) { margin-right: 7.5vw; }
-.party-side .sprite:nth-child(5) { margin-right: 10vw; }
-
-/* Five fighters (Starlight joined): tighten up so everyone fits */
-.party-side.crowded .sprite img {
-  height: clamp(44px, 9vh, 120px);
+/* Five fighters (Starlight joined): a little smaller, a little more tucked in */
+.party-side.crowded {
+  --hero-h: calc(var(--supe-h) * 0.68);
+  --step: calc(var(--hero-h) * 0.34);
+  --overlap: 0.66;
 }
+
+/* FF-style formation: a staggered diagonal, each hero tucked behind the one below */
+.party-side .sprite + .sprite {
+  margin-top: calc(var(--hero-h) * var(--overlap) * -1);
+}
+
+.party-side .sprite:nth-child(2) { margin-right: var(--step); z-index: 2; }
+.party-side .sprite:nth-child(3) { margin-right: calc(var(--step) * 2); z-index: 3; }
+.party-side .sprite:nth-child(4) { margin-right: calc(var(--step) * 3); z-index: 4; }
+.party-side .sprite:nth-child(5) { margin-right: calc(var(--step) * 4); z-index: 5; }
 
 /*
 //===========================================//
@@ -233,11 +284,11 @@ button {
 }
 
 .enemy-sprite img {
-  height: clamp(100px, 27vh, 260px);
+  height: var(--supe-h);
 }
 
 .party-side .sprite img {
-  height: clamp(52px, 11.5vh, 120px);
+  height: var(--hero-h);
 }
 
 /* Translucent: he's... translucent */
@@ -358,7 +409,8 @@ button {
   position: absolute;
   top: 8px;
   right: 8px;
-  padding: 4px 6px;
+  --py: 4px;
+  padding: var(--py) 6px;
   font-family: var(--pixel);
   font-size: 9px;
   background: transparent;
@@ -410,7 +462,7 @@ button {
 
 .hud {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1.6fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
   gap: 10px;
 }
 
@@ -419,7 +471,8 @@ button {
   min-width: 0;
 }
 
-.panel h2 {
+.panel h2,
+.enemy-plate h2 {
   margin: 0 0 8px;
   font-family: var(--pixel);
   font-size: clamp(10px, 1vw, 14px);
@@ -449,12 +502,23 @@ button {
 .bar.danger > span { background: var(--hp-danger); }
 .bar.sp-bar > span { background: var(--sp); }
 
-/* Enemy panel */
+/* Enemy nameplate: floats over the top-left of the battlefield */
+.enemy-plate {
+  grid-area: 2 / 1;
+  align-self: start;
+  justify-self: start;
+  z-index: 6;
+  width: min(340px, 42%);
+  margin: 0 8px;
+  padding: 8px 12px 10px;
+  background-color: rgba(0, 32, 64, 0.88);
+}
+
 .enemy-name {
   font-size: clamp(12px, 1.3vw, 18px) !important;
 }
 
-.enemy-panel .hp-bar {
+.enemy-plate .hp-bar {
   height: 14px;
 }
 
@@ -467,16 +531,18 @@ button {
 
 .badges {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
-  margin: 8px 0;
-  /* always one badge tall, so a status appearing mid-fight never moves the panel */
-  min-height: 19px;
-  overflow: hidden;
-  white-space: nowrap;
+  margin-top: 6px;
+}
+
+.badges:empty {
+  display: none;
 }
 
 .badge {
-  padding: 3px 6px;
+  --py: 3px;
+  padding: var(--py) 6px;
   font-family: var(--pixel);
   font-size: 9px;
   border-radius: 3px;
@@ -501,6 +567,9 @@ button {
 
 .meter-label {
   color: var(--ink-dim);
+  /* capitals sit high in their cell: see PIXEL-FONT ALIGNMENT */
+  position: relative;
+  top: round(0.0625em, 1px);
 }
 
 .meter-heart {
@@ -536,12 +605,24 @@ button {
   display: flex;
   gap: 8px;
   align-items: baseline;
-  font-size: clamp(14px, 1.2vw, 17px);
+  margin-top: 6px;
+  font-size: clamp(13px, 1.1vw, 16px);
+  line-height: 1.25;
+}
+
+/* A hint (Hints on, nothing found yet): quieter than real intel */
+.intel.hint .intel-text {
+  font-style: italic;
+}
+
+.intel.hint .intel-label {
+  background: var(--gold);
 }
 
 .intel-label {
   flex: none;
-  padding: 2px 5px;
+  --py: 2px;
+  padding: var(--py) 5px;
   font-family: var(--pixel);
   font-size: 9px;
   color: var(--navy);
@@ -603,7 +684,7 @@ button {
   font-weight: 700;
 }
 
-.enemy-panel.intel-flash {
+.enemy-plate.intel-flash {
   animation: intel-flash 1.2s ease-out;
 }
 
@@ -637,7 +718,8 @@ button {
 
 .command-back {
   flex: none;
-  padding: 3px 6px;
+  --py: 3px;
+  padding: var(--py) 6px;
   font-family: var(--pixel);
   font-size: clamp(8px, 0.75vw, 10px);
   color: var(--ink-dim);
@@ -737,7 +819,6 @@ button {
 }
 
 .command.rest {
-  font-size: clamp(8px, 0.8vw, 11px);
   color: var(--ink-dim);
 }
 
@@ -902,7 +983,8 @@ button {
 .modal-button {
   display: inline-block;
   margin: 8px 6px 0;
-  padding: 12px 18px;
+  --py: 12px;
+  padding: var(--py) 18px;
   font-family: var(--pixel);
   font-size: clamp(11px, 1.1vw, 15px);
   color: var(--ink);
@@ -1053,23 +1135,79 @@ button {
 //===========================================//
 */
 
+/*
+//===========================================//
+==========   PIXEL-FONT ALIGNMENT   ==========
+//===========================================//
+*/
+
+/* Text in the chips looked 1–3px too high, for two reasons:
+   1. they inherited their parent's line-height (1.4–1.5), and the ♪ glyph falls back to a
+      taller font, so the line box was taller than the text, with the extra space below;
+   2. Press Start 2P draws capitals in the top 7 rows of its 8-row cell (the bottom row is
+      for descenders), so even in a one-em line box there's an empty 1/8 em under them.
+   Fix: a line box exactly one em tall, plus that same 1/8 em (whole pixels, since text
+   snaps to them) added above. Measured from 4x screenshots: within 0.5px of center at
+   every screen size. Browsers without round() just skip the extra pixel. */
+.floor-tag,
+.turn-chip,
+.pill-toggle,
+.log-toggle,
+.badge,
+.intel-label,
+.command-back,
+.modal-button {
+  line-height: 1;
+  padding-top: calc(var(--py) + round(0.125em, 1px));
+}
+
 @media (max-width: 1180px) {
+  /* fill the screen when it fits (iPad landscape); scroll only when it can't */
   .battle-screen {
     height: auto;
     min-height: 100dvh;
-    grid-template-rows: minmax(380px, 1fr) auto auto;
+    grid-template-rows: minmax(280px, 1fr) auto auto;
   }
   .hud {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
   }
+  /* settings move to a small fixed pair in the bottom-right corner */
+  .toggles {
+    position: fixed;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(10px, env(safe-area-inset-bottom));
+    z-index: 40; /* above the page, below the log drawer (50) and modals (100) */
+  }
+  .pill-toggle {
+    font-size: 9px;
+    background: rgba(0, 32, 64, 0.95);
+  }
+  /* room for them under the last panel, so they never cover a party row */
   .party-panel {
-    grid-column: 1 / -1;
+    padding-bottom: calc(12px + 30px + env(safe-area-inset-bottom));
   }
-  .dialog {
-    height: calc(4 * 1.4em + 24px);
+}
+
+/* Desktop: a wider stage, so the two sides have room to breathe */
+@media (min-width: 1181px) {
+  .stage {
+    max-width: 220cqh;
   }
-  .party-side .sprite img {
-    height: clamp(52px, 8.5vh, 110px);
+  .enemy-side {
+    padding-right: 14cqh;
+  }
+}
+
+/* Narrow party panel (side-by-side HUD on portrait tablets, or stacked on phones) */
+@media (max-width: 900px) {
+  .party-row {
+    grid-template-columns: 6.2em minmax(0, 1fr) minmax(0, 1fr);
+    gap: 6px;
+    padding: 6px 4px;
+  }
+  .stat {
+    grid-template-columns: auto minmax(16px, 1fr) auto;
+    gap: 4px;
   }
 }
 
@@ -1078,6 +1216,57 @@ button {
     height: auto;
     min-height: 100dvh;
     grid-template-rows: 45vh auto auto;
+  }
+  .battle-screen {
+    grid-template-rows: 50vh auto auto;
+  }
+  /* one row of turn chips: the upcoming turns fade out at the edge rather than wrapping */
+  .turn-strip {
+    flex-wrap: nowrap;
+    justify-content: flex-start;
+    overflow: hidden;
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+  .turn-chip {
+    flex: none;
+  }
+  /* compact nameplate: name + HP numbers on one line, bar underneath */
+  .enemy-plate {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 8px;
+    align-items: center;
+    width: calc(100% - 16px);
+    padding: 6px 10px 8px;
+  }
+  .enemy-plate > :not(.enemy-name, .enemy-hp-text) {
+    grid-column: 1 / -1;
+  }
+  .enemy-plate .enemy-name {
+    grid-area: 1 / 1;
+    margin: 0;
+  }
+  .enemy-plate .enemy-hp-text {
+    grid-area: 1 / 2;
+    margin: 0;
+  }
+  .enemy-plate .hp-bar {
+    margin-top: 6px;
+  }
+  .stage {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    --supe-h: 42cqh;
+    --step: calc(var(--hero-h) * 0.16);
+  }
+  .party-side.crowded {
+    --step: calc(var(--hero-h) * 0.12);
+  }
+  .enemy-side {
+    padding: 0 2cqh 5cqh 0;
+  }
+  .party-side {
+    justify-content: flex-end;
+    padding: 0 3cqh 2cqh 0;
   }
   .hud,
   .party-panel {
@@ -1090,15 +1279,6 @@ button {
     grid-template-columns: 1fr;
     justify-items: center;
     text-align: center;
-  }
-  .party-row {
-    grid-template-columns: 6.2em minmax(0, 1fr) minmax(0, 1fr);
-    gap: 6px;
-    padding: 6px 4px;
-  }
-  .stat {
-    grid-template-columns: auto minmax(16px, 1fr) auto;
-    gap: 4px;
   }
   .dialog {
     height: calc(5 * 1.4em + 24px);

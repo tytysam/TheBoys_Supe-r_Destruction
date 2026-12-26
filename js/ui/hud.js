@@ -18,6 +18,10 @@ const el = (tag, className, text) => {
 
 export function createHud() {
   const units = new Map(); // id -> { name, short, hp, maxHp, sp, maxSp, ko, sprite, row }
+  let intel = null; // what Hughie has found out (null until he does)
+  let hint = null; // this Supe's hint line
+  let hintsOn = false;
+  let shownMoves = null; // the move menu on screen, so toggling Hints can redraw it (★ on/off)
   let order = []; // unit ids in turn order (the enemy included)
 
   const commandList = $("command-list");
@@ -58,6 +62,7 @@ export function createHud() {
       badge.title = `Takes ${Math.round(state.enemy.armor * 100)}% damage from normal attacks`;
       badges.append(badge);
     }
+    hint = supe.hint ?? null;
     setIntel(null);
     setPlan(null);
 
@@ -255,17 +260,41 @@ export function createHud() {
     dose: "doses up",
   };
 
+  // Hidden until the room is bugged
   function setPlan(move) {
+    $("next-row").hidden = !move;
     const text = $("next-text");
-    text.textContent = move ? `${move.name} · ${PLAN_HINT[move.kind] ?? ""}` : "???";
+    text.textContent = move ? `${move.name} · ${PLAN_HINT[move.kind] ?? ""}` : "";
     text.classList.toggle("known", Boolean(move));
     text.classList.toggle("danger", move?.kind === "execute");
   }
 
-  function setIntel(summary) {
+  function setHints(on) {
+    hintsOn = on;
+    paintIntel();
+    // redraw the move menu (★ on or off), keeping keyboard focus on the same row
+    if (shownMoves) {
+      const buttons = [...commandList.querySelectorAll("button")];
+      const focused = buttons.indexOf(document.activeElement);
+      showMoves(...shownMoves);
+      if (focused >= 0) commandList.querySelectorAll("button")[focused]?.focus();
+    }
+  }
+
+  // The INTEL row shows real intel; failing that, the hint (if Hints is on); otherwise hides
+  function paintIntel() {
+    const showHint = !intel && hintsOn && hint;
+    $("intel-row").hidden = !intel && !showHint;
+    $("intel-row").classList.toggle("hint", Boolean(showHint));
+    $("intel-label").textContent = showHint ? "HINT" : "INTEL";
     const text = $("intel-text");
-    text.textContent = summary ?? "???";
-    text.classList.toggle("known", Boolean(summary));
+    text.textContent = intel ?? (showHint ? hint : "");
+    text.classList.toggle("known", Boolean(intel));
+  }
+
+  function setIntel(summary) {
+    intel = summary ?? null;
+    paintIntel();
     if (summary) {
       const panel = $("enemy-panel");
       panel.classList.remove("intel-flash");
@@ -298,6 +327,7 @@ export function createHud() {
   // -------------------------------------------------------------------------------------
 
   function lockMenu(title = "") {
+    shownMoves = null;
     commandTitle.textContent = title;
     commandBack.hidden = true;
     commandList.replaceChildren();
@@ -324,6 +354,7 @@ export function createHud() {
   }
 
   function showMoves(actor, moves, onPick) {
+    shownMoves = [actor, moves, onPick];
     $("command-panel").classList.remove("locked");
     commandTitle.textContent = `${actor.short.toUpperCase()}'S TURN`;
     commandBack.hidden = true;
@@ -335,16 +366,17 @@ export function createHud() {
         move.cost ? `${move.cost} SP` : "FREE",
         {
           disabled: !move.available,
-          extraClass: [move.exploit && "exploit", move.kind === "rest" && "rest"]
+          extraClass: [move.exploit && hintsOn && "exploit", move.kind === "rest" && "rest"]
             .filter(Boolean)
             .join(" "),
         }
       );
-      if (move.exploit) {
+      // the ★ marks a move that hits a known weakness: a hint, so only with Hints on
+      if (move.exploit && hintsOn) {
         const name = btn.firstElementChild;
         name.replaceChildren(`${i + 1}. `, el("span", "star", "★"), move.name);
       }
-      wireHelp(btn, describeMove(move));
+      wireHelp(btn, describeMove(move, { hints: hintsOn }));
       btn.addEventListener("click", () => {
         if (!move.available) {
           commandHelp.textContent = move.reason;
@@ -362,6 +394,7 @@ export function createHud() {
   }
 
   function showTargets(move, targets, onPick, onBack) {
+    shownMoves = null;
     commandTitle.textContent = `${move.name.toUpperCase()}: WHO?`;
     commandList.replaceChildren();
     targets.forEach((t, i) => {
@@ -397,6 +430,7 @@ export function createHud() {
     setIntel,
     setStatus,
     setPlan,
+    setHints,
     setMeter,
     setActive,
     lockMenu,
@@ -407,7 +441,7 @@ export function createHud() {
 }
 
 // Help-line text for a move: what it does, how hard, how likely, how much
-export function describeMove(move) {
+export function describeMove(move, { hints = true } = {}) {
   const hit =
     move.kind === "rest" || move.kind === "taunt"
       ? "Always works"
@@ -430,14 +464,14 @@ export function describeMove(move) {
     rest: `+${move.power} SP · ends turn`,
     expose: `Supe takes +${Math.round((move.amount ?? 0) * 100)}% damage for ${move.rounds} rounds`,
     taunt: "Single-target attacks hit him until his next turn",
-    bug: "Shows the Supe's next move for the rest of the fight",
+    bug: "Shows the Supe's next move until they find the bug",
     stun: "The Supe skips its next turn",
   };
 
   const lines = [];
-  if (move.exploit && move.multiplier > 1)
+  if (hints && move.exploit && move.multiplier > 1)
     lines.push(`★ WEAKNESS KNOWN. Does ×${move.multiplier} damage to this Supe!`);
-  else if (move.exploit) lines.push("★ WEAKNESS KNOWN. This could change everything.");
+  else if (hints && move.exploit) lines.push("★ WEAKNESS KNOWN. This could change everything.");
   lines.push(move.desc);
   lines.push(`${effects[move.kind]} · ${hit} · ${move.cost ? `${move.cost} SP` : "free"}`);
   if (!move.available) lines.push(`✖ ${move.reason}`);

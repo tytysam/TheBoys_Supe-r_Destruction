@@ -23,6 +23,8 @@ import { createHud } from "./ui/hud.js";
 import { setupAudio } from "./ui/audio.js";
 import { setupInput } from "./ui/input.js";
 import { loadRun, saveRun, clearRun } from "./ui/save.js";
+import { setupHintsToggle } from "./ui/settings.js";
+import { setupFocusLoop } from "./ui/focus-loop.js";
 
 const params = new URLSearchParams(location.search);
 const debug = params.get("debug");
@@ -46,6 +48,8 @@ const dialog = createDialog({
   logList: $("battle-log-list"),
 });
 const audio = setupAudio($("battle-music"), $("audio-toggle"));
+const hints = setupHintsToggle($("hints-toggle"), (on) => hud.setHints(on));
+hud.setHints(hints.on);
 
 let run = null;
 let state = null;
@@ -180,6 +184,7 @@ function commit(moveId, targetId) {
   play(performMove(state, moveId, targetId));
 }
 
+setupFocusLoop();
 setupInput({
   dialog,
   isBlocked: () => Boolean(document.querySelector(".modal-backdrop:not([hidden])")),

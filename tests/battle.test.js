@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 import { BOYS } from "../js/data/boys.js";
+import { BALANCE } from "../js/data/balance.js";
 import { getSupe } from "../js/data/supes.js";
 import {
   createBattle,
@@ -57,7 +58,7 @@ test("SP is spent even when the move misses", () => {
   const events = performMove(state, "tacticalStrike");
   assert.equal(ofType(events, "miss").length, 1);
   assert.equal(getUnit(state, "mm").sp, 90);
-  assert.equal(getUnit(state, ENEMY).hp, 1000);
+  assert.equal(getUnit(state, ENEMY).hp, getUnit(state, ENEMY).maxHp); // untouched
 });
 
 test("Translucent's armor halves damage", () => {
@@ -162,7 +163,7 @@ test("Catch Breath is always available and recovers SP", () => {
   const moves = getMoves(state);
   assert.deepEqual(moves.filter((m) => m.available).map((m) => m.id), ["catchBreath"]);
   performMove(state, "catchBreath");
-  assert.equal(getUnit(state, "mm").sp, 25);
+  assert.equal(getUnit(state, "mm").sp, BALANCE.catchBreathSp);
 });
 
 test("end of round: enemy acts, living Boys regain SP, M.M. goes again", () => {

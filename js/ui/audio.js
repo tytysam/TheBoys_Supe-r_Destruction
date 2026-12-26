@@ -28,7 +28,9 @@ export function setupAudio(audioEl, toggleBtn) {
   let unlocked = false; // browsers only allow play() after the first gesture
 
   const paint = () => {
-    toggleBtn.textContent = muted ? "♪ OFF" : "♪ ON";
+    // Only the label changes: the button reserves room for the widest one (no layout shift)
+    const label = toggleBtn.querySelector(".toggle-label") ?? toggleBtn;
+    label.textContent = muted ? "♪ OFF" : "♪ ON";
     toggleBtn.setAttribute("aria-pressed", String(!muted));
     toggleBtn.setAttribute("aria-label", muted ? "Music off" : "Music on");
   };

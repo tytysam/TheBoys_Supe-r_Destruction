@@ -16,9 +16,12 @@
 //    kind    attack | heal | healAll | revive | scout | talk | invent, plus the tactical moves:
 //            expose  the Supe takes +`amount` damage for `rounds` rounds (Case File)
 //            taunt   single-target enemy attacks hit this Boy until their next turn (always works)
-//            bug     reveals the Supe's next move for the rest of the fight (once per fight)
-//            stun    the Supe skips its next turn, at the Supe's `stunChance` (Knockout Gas)
+//            bug     reveals the Supe's next move until the Supe finds the bug (see BALANCE.bugFind*);
+//                    once it's crushed, Hughie can plant another
+//            stun    the Supe skips its next turn, at the Supe's `stunChance` (Knockout Gas);
+//                    while it's out cold, everything aimed at it hits
 //    power   damage dealt (attack/scout/invent), HP healed (heal/healAll), or self-damage (talk)
+//    accuracy  optional hit chance for this move; otherwise the character's `accuracy` is used
 //    desc    one-liner shown in the help line when the move is hovered/focused
 //    text    battle messages. {actor} {target} {amount} get filled in.
 // =======================================================================================
@@ -46,6 +49,7 @@ export const BOYS = [
         cost: 10,
         kind: "attack",
         power: 50,
+        accuracy: 0.9, // overrides M.M.'s base 0.8
         desc: "Basic attack on the enemy.",
         text: {
           hit: "M.M. landed a tactical strike on {target} for {amount} damage!",
@@ -57,7 +61,8 @@ export const BOYS = [
         name: "Field Medic",
         cost: 20,
         kind: "heal",
-        power: 150,
+        power: 175,
+        accuracy: 0.95, // overrides M.M.'s base 0.8
         desc: "Patch up one teammate.",
         text: {
           hit: "M.M healed {target} for {amount} HP!",
@@ -118,6 +123,7 @@ export const BOYS = [
         cost: 10,
         kind: "attack",
         power: 70,
+        accuracy: 0.95, // overrides Butcher's base 0.7
         desc: "Ex-SAS marksmanship. Cheap and reliable.",
         text: {
           hit: "Great shot! Butcher tagged {target} for {amount} damage!",
@@ -130,6 +136,7 @@ export const BOYS = [
         cost: 25,
         kind: "attack",
         power: 135,
+        accuracy: 0.8, // overrides Butcher's base 0.7
         desc: "Mo' stamina mo' damage, baby.",
         text: {
           hit: "Bloody hell — Butcher hit {target} for {amount} damage!",
@@ -219,7 +226,7 @@ export const BOYS = [
         name: "Bug the Room",
         cost: 20,
         kind: "bug",
-        desc: "Hughie plants a listening device. For the rest of the fight, you'll know the Supe's next move before they make it.",
+        desc: "Hughie plants a listening device: you'll know the Supe's next move before they make it. The longer it's there, the likelier they find it.",
         text: {
           hit: "Hughie slipped a bug under the furniture. Now The Boys can hear every move {target} plans before they make it.",
           miss: "Hughie fumbled the bug and it rolled under the rug... Smooth, mate. Real smooth.",

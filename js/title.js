@@ -3,6 +3,9 @@
 import { setupAudio } from "./ui/audio.js";
 import { loadRun } from "./ui/save.js";
 import { floorSupe } from "./engine/run.js";
+import { setupFocusLoop } from "./ui/focus-loop.js";
+
+setupFocusLoop();
 
 setupAudio(document.getElementById("title-menu-song"), document.getElementById("audio-toggle"));
 
