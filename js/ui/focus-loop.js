@@ -3,7 +3,7 @@
 //  to the browser's address bar. With a popup open, focus stays inside the popup.
 // =======================================================================================
 
-const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
+const FOCUSABLE = 'a[href], button:not([disabled]), summary, input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';
 
 // What Tab should cycle through right now: the open popup, or else the whole page
 function focusRoot() {

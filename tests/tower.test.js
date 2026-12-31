@@ -119,6 +119,18 @@ test("BPM meter: each dose fills it, the last one wins the fight exactly once", 
   assert.equal(state.stats.secretKill, true);
 });
 
+test("A-Train's third dose gets its own line, and the fourth one ends the fight", () => {
+  const aTrain = getSupe("aTrain");
+  const supe = { ...aTrain, moves: aTrain.moves.filter((m) => m.kind === "dose") };
+  const state = createBattle({ boys: BOYS, supe, rng: always(0) });
+  const doses = [startBattle(state), passRound(state), passRound(state), passRound(state)];
+  const says = (events, re) => ofType(events, "message").some((m) => re.test(m.text));
+  assert.deepEqual(doses.map((d) => says(d, /shot up more V/)), [false, false, true, false]);
+  assert.ok(says(doses[1], /now pounding at 180 BPM/));
+  assert.ok(says(doses[2], /now racing at 225 BPM/));
+  assert.equal(state.outcome, "win");
+});
+
 test("Compound-V's power bonus makes later attacks hit harder", () => {
   const state = createBattle({ boys: BOYS, supe: getSupe("aTrain"), rng: always(0) });
   state.enemy.powerBonus = 70;

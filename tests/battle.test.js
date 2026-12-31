@@ -70,6 +70,22 @@ test("Translucent's armor halves damage", () => {
   assert.ok(ofType(events, "message").some((m) => /carbon skin/.test(m.text)));
 });
 
+test("The second armored hit points to Hughie, unless he's already found something", () => {
+  const nudges = (state) => {
+    const texts = [];
+    for (let i = 0; i < 3; i++) {
+      setTurn(state, "butcher");
+      const hit = performMove(state, "giftedMarksman");
+      texts.push(ofType(hit, "message").some((m) => /Maybe Hughie can find/.test(m.text)));
+    }
+    return texts;
+  };
+  assert.deepEqual(nudges(newBattle()), [false, true, false]);
+  const known = newBattle();
+  known.intelStage = 1;
+  assert.deepEqual(nudges(known), [false, false, false]);
+});
+
 test("Explosives without intel are just a (weak) explosion", () => {
   const state = newBattle();
   setTurn(state, "frenchie");

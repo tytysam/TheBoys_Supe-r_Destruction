@@ -50,7 +50,7 @@ export const BOYS = [
         kind: "attack",
         power: 50,
         accuracy: 0.9, // overrides M.M.'s base 0.8
-        desc: "Basic attack on the enemy.",
+        desc: "Basic, dependable attack on the enemy.",
         text: {
           hit: "M.M. landed a tactical strike on {target} for {amount} damage!",
           miss: "M.M.'s attack missed!",
@@ -77,7 +77,7 @@ export const BOYS = [
         cost: 50,
         kind: "revive",
         power: 0,
-        desc: "Combat-medic skills bring a KO'd teammate back.",
+        desc: "Combat-medic skills revive a KO'd teammate.",
         text: {
           hit: "M.M. revived {target}! They now have {amount} health.",
           miss: "M.M.'s revive attempt failed! What a waste!",
@@ -92,7 +92,7 @@ export const BOYS = [
         kind: "expose",
         amount: 0.3, // the Supe takes +30% damage...
         rounds: 3, // ...for this many rounds
-        desc: "M.M. keeps meticulous files on every Supe. He points out the weak spots so the whole team hits harder.",
+        desc: "M.M. keeps meticulous files on every Supe. He points out weak spots so the whole team can hit harder.",
         text: {
           hit: "M.M. flipped open his file on {target}. Every scar, every blind spot, all of it color-coded...\n{target} is EXPOSED: the team does +{pct}% damage for {rounds} rounds!",
           miss: "M.M. couldn't find the right page in time. Somebody's been messing with his filing system...",
@@ -160,9 +160,9 @@ export const BOYS = [
         name: "Come At Me",
         cost: 15,
         kind: "taunt",
-        desc: "Butcher gets right in the Supe's face. Their single-target attacks go to him until his next turn.",
+        desc: "Butcher gets right in the Supe's face. Their Single-Target attacks target him until his next turn.",
         text: {
-          hit: "Oi! Over here, you overpaid lunchbox mascot! Let's see what you've got.\n{target} only has eyes for Butcher now.",
+          hit: "Oi! Over here, you overpaid lunchbox mascot! Let's see what you've got.\n{target} only has eyes for Butcher now...",
         },
       },
     ],
@@ -215,7 +215,7 @@ export const BOYS = [
         cost: 40,
         kind: "talk",
         power: 75,
-        desc: "Anything can be worked through if you just talk about it. Right?",
+        desc: "Anything can be worked through if you just talk about it.. Right?",
         text: {
           hit: "Hughie – in what world was that going to work? Un-f*cking-believeable. C'mon mate...",
           miss: "Missed? How in the hell did you miss?! Damnit Hughie...",
@@ -228,9 +228,9 @@ export const BOYS = [
         kind: "bug",
         desc: "Hughie plants a listening device: you'll know the Supe's next move before they make it. The longer it's there, the likelier they find it.",
         text: {
-          hit: "Hughie slipped a bug under the furniture. Now The Boys can hear every move {target} plans before they make it.",
+          hit: "Hughie slipped a bug under the furniture.. Now The Boys can hear {target}'s every move before they make it.",
           miss: "Hughie fumbled the bug and it rolled under the rug... Smooth, mate. Real smooth.",
-          unavailable: "The room's already bugged. Hughie's listening!",
+          unavailable: "The room's already bugged..",
         },
       },
     ],
@@ -260,7 +260,7 @@ export const BOYS = [
         power: 55,
         desc: "Buy, sell, build, shoot. Basic attack.",
         text: {
-          hit: "Buy, sell, build, shoot – c'est vrai: Frenchie knows his way around guns. Hit {target} for {amount} damage!",
+          hit: "C'est vrai: Frenchie knows his way around guns. Hit {target} for {amount} damage!",
           miss: "Zut-alors! Frenchie's attack missed...",
         },
       },
@@ -284,7 +284,7 @@ export const BOYS = [
         power: 90,
         desc: "A custom gadget. Devastating if he knows the target's weakness.",
         text: {
-          hit: "Frenchie cobbled together... something. It sparked, it smoked, and it hit {target} for {amount} damage. Without the right intel, it's just a very expensive firecracker.",
+          hit: "Frenchie cobbled together... something. It sparked, it smoked, and it hit {target} for {amount} damage. Without the right intel, it's just a very expensive firecracker..",
           miss: "Zut-alors! Frenchie's attack missed...",
         },
       },
@@ -293,7 +293,7 @@ export const BOYS = [
         name: "Knockout Gas",
         cost: 25,
         kind: "stun",
-        desc: "A little something Frenchie cooked up in the kitchen. It might put the Supe to sleep for a turn.",
+        desc: "A little something Frenchie cooked up in the kitchen. It might just put the Supe to sleep for a turn...",
         text: {
           hit: "Frenchie lobbed a canister of his special recipe. {target} is out like a light!\nThey'll lose their next turn.",
           miss: "{target} held their breath through Frenchie's gas. Merde! Wasted a good batch.",

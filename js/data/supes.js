@@ -20,6 +20,7 @@
 //    hint        the nudge shown on the INTEL row when the player turns HINTS on. Edit freely!
 //    armor       damage multiplier on everything The Boys throw at him (1 = normal)
 //    armorNote   shown the first time armor soaks a hit
+//    armorHint   shown the second time, unless Hughie has already found something
 //    intel       what Hughie's Tactical Nous reveals, one stage per successful scout.
 //                `text` = the dialog line, `summary` = the short line on the INTEL row
 //    weaknesses  special outcomes when a Boy uses `moveId` against this Supe.
@@ -37,7 +38,8 @@
 //    moves       enemy AI. `weight` = how likely it is to be picked
 //                kind: attack (one random target) | attackAll | heal
 //                      | execute (whoever it hits is KO'd outright)
-//                      | dose (heal `power`, +`powerBonus` to attacks, fill the meter)
+//                      | dose (heal `power`, +`powerBonus` to attacks, fill the meter;
+//                        `text.hitLate` replaces `text.hit` from dose number `lateFrom`)
 // =======================================================================================
 
 export const SUPES = [
@@ -48,7 +50,7 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "translucent",
-    hint: "Bullets bounce right off him... Hughie might spot a softer way in.",
+    hint: "Bullets bounce right off him... But maybe there's a soft spot.",
     background: { image: "assets/backgrounds/battle-background-2.png", filter: "none" },
     music: "assets/audio/Common Fight.ogg",
     portrait: "assets/char-profile/translucent_profile.png",
@@ -62,11 +64,13 @@ export const SUPES = [
     hp: 1100,
     armor: 0.5,
     armorNote:
-      "Translucent's carbon skin soaked up half of it... Bullets and blades barely scratch him. Maybe Hughie can find a soft spot?",
+      "Translucent's carbon skin soaked up the hit...",
+    armorHint:
+      "It seems like bullets and blades barely scratch him. Maybe Hughie can find a soft spot?",
     sprite: "assets/char-full-figure/translucent_full-figure.png",
     intel: [
       {
-        text: "Hughie searched for a weakness...\n\nTranslucent is like a turtle: hard exterior, but his insides are still soft... Get creative.",
+        text: "Hughie searched for a weakness...\n\nTurns out that Translucent is like a turtle: hard shell, but his insides are still soft... Get creative.",
         summary: "Hard shell, soft insides. Get creative...",
       },
     ],
@@ -75,7 +79,7 @@ export const SUPES = [
         moveId: "improvisedExplosives",
         intel: 1,
         effect: "instantWin",
-        text: "Frenchie did you just... put a bomb... in-.. inside of him?..\n\nF*ck me, mate... That's bloody brilliant.",
+        text: "Frenchie did you just... shove a bomb... up in-.. inside of him?..\n\nF*ck me, mate... That's bloody brilliant.",
       },
     ],
     moves: [
@@ -87,7 +91,7 @@ export const SUPES = [
         power: 230,
         accuracy: 0.9,
         text: {
-          hit: "Translucent struck from the shadows!\n{target} took {amount} damage!",
+          hit: "Translucent attacked from the shadows!\n{target} took {amount} damage!",
           miss: "Translucent's attack missed!",
         },
       },
@@ -99,7 +103,7 @@ export const SUPES = [
         power: 340,
         accuracy: 0.8,
         text: {
-          hit: "Translucent attacked from nowhere! It's like he's Sue Storm or something...\n{target} took {amount} damage!",
+          hit: "Translucent struck from nowhere! It's like he's Sue Storm or something...\n{target} took {amount} damage!",
           miss: "Translucent's attack missed!",
         },
       },
@@ -111,7 +115,7 @@ export const SUPES = [
         power: 120,
         accuracy: 0.75,
         text: {
-          hit: "Translucent successfully restored his health by {amount}...\nThat bloody' Carbon Realignment, mate...",
+          hit: "Translucent healed himself by {amount}...\nThat bloody' Carbon Realignment, mate...",
           full: "Translucent fully restored his health!",
           miss: "Phew, Translucent failed to heal!",
         },
@@ -150,7 +154,7 @@ export const SUPES = [
         intel: 1,
         effect: "multiplier",
         multiplier: 2,
-        text: "A fish out of water, mate. Every bullet's doing double on The Deep now!",
+        text: "He's literally a fish out of water, mate. Every bullet's doing double the damage on The Deep now!",
       },
     ],
     moves: [
@@ -162,8 +166,8 @@ export const SUPES = [
         power: 105,
         accuracy: 0.85,
         text: {
-          hit: "Did he just summon piranhas..? The whole team took {amount} damage!",
-          miss: "The Deep's fishy friends didn't show up.",
+          hit: "The Deep sicced piranhas on everyone! The whole team took {amount} damage!",
+          miss: "The Deep's fishy friends didn't show up this time.",
         },
       },
       {
@@ -186,7 +190,7 @@ export const SUPES = [
         power: 250,
         accuracy: 0.75,
         text: {
-          hit: "The Deep's regenerative skin restored {amount} HP. Just don't touch his gills.",
+          hit: "The Deep's regenerative skin restored {amount} HP.",
           full: "The Deep fully restored his health!",
           miss: "The Deep failed to heal!",
         },
@@ -201,12 +205,12 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "aTrain",
-    hint: "Keep an eye on his heart rate. Just surviving might be enough.",
+    hint: "Keep an eye on his heart rate. Maybe we can wear him out...",
     background: { image: "assets/backgrounds/battle-background-2.png", filter: "sepia(1) hue-rotate(220deg) saturate(2.5) brightness(0.8)" },
     music: "assets/audio/Common Fight.ogg",
     portrait: "assets/char-profile/a-train_profile.png",
     intro: {
-      taunt: "Blink and you'll miss it. Actually... you'll miss it either way.",
+      taunt: "Blink and you'll miss me. Actually... you'll miss me either way.",
       reaction: "HUGHIE: ...This one's personal.",
     },
     floor: 3,
@@ -220,13 +224,13 @@ export const SUPES = [
       start: 90,
       perDose: 45,
       max: 270,
-      burstText: "A-Train clutched his chest... His heart couldn't take one more hit of V.\n\nA-Train is down!",
+      burstText: "A-Train clutched his chest... His heart couldn't handle another hit of Compound-V.\n\nA-Train is down!",
     },
     sprite: "assets/char-full-figure/a-train_full-figure.png",
     intel: [
       {
         text: "Hughie searched for a weakness...\n\nCompound-V is making him impossibly strong... but how much will his heart be able to take?",
-        summary: "Every dose of V pushes his heart closer. Hold on!",
+        summary: "Every dose of V pushes his heart closer to the brink. Hold on!",
       },
     ],
     weaknesses: [],
@@ -239,8 +243,8 @@ export const SUPES = [
         power: 250,
         accuracy: 0.85,
         text: {
-          hit: "A-Train is fast. {target} took {amount} damage!",
-          miss: "A-Train's attack missed!",
+          hit: "A-Train is impossibly fast. {target} took {amount} damage!",
+          miss: "A-Train's attack barely missed!",
         },
       },
       {
@@ -251,20 +255,22 @@ export const SUPES = [
         power: 105,
         accuracy: 0.8,
         text: {
-          hit: "A-Train bounced around The Boys like a pinball! Everyone took {amount} damage!",
+          hit: "A-Train bounced between The Boys like a pinball! Everyone took {amount} damage!",
           miss: "A-Train tripped over his own feet!",
         },
       },
       {
         id: "compoundV",
-        name: "Compound-V",
+        name: "Injecting V",
         weight: 20,
         kind: "dose",
         power: 100,
         powerBonus: 35,
+        lateFrom: 3,
         accuracy: 1,
         text: {
-          hit: "A-Train shot up Compound-V and recovered {amount} HP. His attacks hit harder...\nHis heart is pounding at {value} BPM...",
+          hit: "A-Train shot up Compound-V and recovered {amount} HP. His attacks hit even harder...\nHis heart is now pounding at {value} BPM...",
+          hitLate: "A-Train shot up more V and recovered {amount} HP. His attacks hit even harder...\nHis heart is now racing at {value} BPM...",
         },
       },
     ],
@@ -281,7 +287,7 @@ export const SUPES = [
     portrait: "assets/char-profile/starlight_profile.png",
     intro: {
       taunt: "I don't want to fight you. Please don't make me.",
-      reaction: "M.M.: She's not like the rest of them. Maybe somebody should talk to her?",
+      reaction: "M.M.: She's not like the rest of them. Maybe we can reason with her?",
     },
     floor: 4,
     ready: true,
@@ -301,8 +307,8 @@ export const SUPES = [
         intel: 1,
         effect: "recruit",
         recruit: "starlight",
-        joinText: "Starlight lowered her hands. \"...Okay. I'm in. Let's go get Homelander.\"\n\nSTARLIGHT JOINED THE BOYS!",
-        text: 'Annie! Listen to me: You\'re not like the rest of The Seven! Since when did "hopeful" and "naive" become the same thing? I know you are in this business to try to save the world.. We can help! Help us stop Homelander!',
+        joinText: "Starlight lowered her hands. \"Okay, okay... I'm in. Let's go get Homelander.\"\n\nSTARLIGHT JOINED THE BOYS!",
+        text: 'Annie! Listen to me: You\'re not like the rest of The Seven! I know you\'re only in The Seven to try to make the world better.. We can help! Please, help us stop Homelander!',
       },
     ],
     moves: [
@@ -314,8 +320,8 @@ export const SUPES = [
         power: 265,
         accuracy: 0.85,
         text: {
-          hit: "Iron-man-like energy blasts from the hands. Yikes. {target} took {amount} damage!",
-          miss: "Starlight's blast went wide!",
+          hit: "She just shot energy blasts from her hands like Iron-man. Yikes. {target} took {amount} damage!",
+          miss: "Starlight's shot went wide!",
         },
       },
       {
@@ -326,7 +332,7 @@ export const SUPES = [
         power: 130,
         accuracy: 0.8,
         text: {
-          hit: '"Electricity goes in, blast comes out." Everyone took {amount} damage!',
+          hit: 'Starlight\'s eyes glow... She unleashed an electrical blast! Everyone took {amount} damage!',
           miss: "Starlight's blast fizzled!",
         },
       },
@@ -340,7 +346,7 @@ export const SUPES = [
         text: {
           hit: "Starlight drew power from the lights and restored {amount} HP.",
           full: "Starlight fully restored her health!",
-          miss: "The lights flickered... Starlight failed to heal!",
+          miss: "The lights flickered... but Starlight failed to heal!",
         },
       },
     ],
@@ -351,7 +357,7 @@ export const SUPES = [
   ///////////////////////////////////////////////////////////////////////////////////////
   {
     id: "blackNoir",
-    hint: "Word is he has a serious allergy.",
+    hint: "Word is he has allergies...",
     stunChance: 0.45,
     background: { image: "assets/backgrounds/battle-background-2.png", filter: "grayscale(1) brightness(0.45) contrast(1.2)" },
     music: "assets/audio/Common Fight.ogg",
@@ -369,7 +375,7 @@ export const SUPES = [
     intel: [
       {
         text: "Hughie searched for a weakness...\n\nRumor has it that Black Noir has a peanut allergy... Just make sure you take his Epi-Pen.",
-        summary: "Peanut allergy. Take his Epi-Pen.",
+        summary: "Peanut allergy.",
       },
     ],
     weaknesses: [
@@ -391,7 +397,7 @@ export const SUPES = [
         accuracy: 0.85,
         text: {
           hit: "Black Noir threw a fan of daggers! Everyone took {amount} damage!",
-          miss: "Black Noir's daggers clattered harmlessly.",
+          miss: "Black Noir's daggers missed the target this time.",
         },
       },
       {
@@ -402,7 +408,7 @@ export const SUPES = [
         power: 305,
         accuracy: 0.75,
         text: {
-          hit: "Black Noir disappeared into the shadows… and appeared behind {target}! {amount} damage!",
+          hit: "Black Noir disappeared into the shadows… and reappeared behind {target}! {amount} damage!",
           miss: "Black Noir's strike missed!",
         },
       },
@@ -453,7 +459,7 @@ export const SUPES = [
         intel: 1,
         effect: "damage",
         damage: 500,
-        text: "Bonjour, mon amie.. Let us see how much you truly like fire...\n*Surprisingly effective!* Lamplighter took {amount} damage from Frenchie's molotov cocktail!",
+        text: "Bonjour, mon amie.. Let us see how much you truly like fire...\n*Frenchie's molotov cocktail was surprisingly effective!* Lamplighter took {amount} damage!",
       },
     ],
     moves: [
@@ -489,7 +495,7 @@ export const SUPES = [
         power: 140,
         accuracy: 0.8,
         text: {
-          hit: "His staff provides limitless flame. Everyone took {amount} damage!",
+          hit: "His staff spews a sea of flame. Everyone takes {amount} damage!",
           miss: "The fire storm sputtered out!",
         },
       },
@@ -549,7 +555,7 @@ export const SUPES = [
         power: 260,
         accuracy: 0.85,
         text: {
-          hit: "Homelander doesn't know how to process his emotions. {target} took {amount} damage!",
+          hit: "Homelander doesn't know how to process his emotions and lashes-out (with a fist). {target} took {amount} damage!",
           miss: "Homelander's punch missed!",
         },
       },
@@ -574,7 +580,7 @@ export const SUPES = [
         power: 0,
         accuracy: 0.3,
         text: {
-          hit: "'The righteous shall rejoice when he sees the vengeance!'\n{target} took the full blast of Heat Vision and is OUT!",
+          hit: "'The righteous shall rejoice when he seeth the vengeance!'\n{target} took the full blast of Heat Vision and is OUT!",
           miss: "Homelander's heat vision scorched the wall behind you!",
         },
       },

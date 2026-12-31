@@ -7,6 +7,7 @@
 
 import { BALANCE } from "../data/balance.js";
 import { ENEMY, turnOrder } from "../engine/battle.js";
+import { createPopup } from "./popup.js";
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, className, text) => {
@@ -18,6 +19,8 @@ const el = (tag, className, text) => {
 
 export function createHud() {
   const units = new Map(); // id -> { name, short, hp, maxHp, sp, maxSp, ko, sprite, row }
+  const popup = createPopup(); // explains the nameplate's badges on hover / focus / tap
+  let supeName = "";
   let intel = null; // what Hughie has found out (null until he does)
   let hint = null; // this Supe's hint line
   let hintsOn = false;
@@ -37,6 +40,8 @@ export function createHud() {
     units.clear();
     order = turnOrder(state);
     const supe = state.enemy.def;
+    supeName = state.enemy.name;
+    popup.hide();
 
     // This floor's look: background art + a recolor (sprites aren't affected)
     const field = $("battlefield");
@@ -58,8 +63,8 @@ export function createHud() {
     const badges = $("enemy-badges");
     badges.replaceChildren();
     if (state.enemy.armor < 1) {
-      const badge = el("span", "badge armored", "ARMORED");
-      badge.title = `Takes ${Math.round(state.enemy.armor * 100)}% damage from normal attacks`;
+      const badge = makeBadge("armored", "ARMORED");
+      popup.attach(badge, `Takes ${Math.round(state.enemy.armor * 100)}% damage from normal attacks`);
       badges.append(badge);
     }
     hint = supe.hint ?? null;
@@ -140,6 +145,13 @@ export function createHud() {
       if (unit.maxSp) paintSp(id);
       setKO(id, unit.ko);
     }
+  }
+
+  // A button, so it can be focused and tapped for its popup
+  function makeBadge(kind, label) {
+    const badge = el("button", `badge ${kind}`, label);
+    badge.type = "button";
+    return badge;
   }
 
   function makeSprite(id, src, name) {
@@ -226,13 +238,22 @@ export function createHud() {
   }
 
   // Status effects from the tactical moves: badges on the Supe, a marker on a taunting Boy
-  const STATUS_LABEL = {
-    exposed: (r) => `EXPOSED ${r}`,
-    stunned: () => "STUNNED",
-    bugged: () => "BUGGED",
+  const STATUS = {
+    exposed: {
+      label: ({ rounds }) => `EXPOSED ${rounds}`,
+      popup: ({ amount }) => `Takes ${Math.round((1 + amount) * 100)}% damage from attacks`,
+    },
+    stunned: {
+      label: () => "STUNNED",
+      popup: () => "Supes cannot act when stunned. Wears off after this round.",
+    },
+    bugged: {
+      label: () => "BUGGED",
+      popup: () => `Reveal ${supeName}'s next action. Just hope they don't find the bug...`,
+    },
   };
 
-  function setStatus(target, status, on, rounds) {
+  function setStatus(target, status, on, info = {}) {
     if (target !== ENEMY) {
       const u = units.get(target);
       u.row?.classList.toggle(status === "taunt" ? "taunting" : status, on);
@@ -242,22 +263,26 @@ export function createHud() {
     }
     const badges = $("enemy-badges");
     let badge = badges.querySelector(`[data-status="${status}"]`);
-    if (!on) return badge?.remove();
+    if (!on) {
+      if (badge) popup.hide(badge);
+      return badge?.remove();
+    }
     if (!badge) {
-      badge = el("span", `badge ${status}`);
+      badge = makeBadge(status);
       badge.dataset.status = status;
       badges.append(badge);
     }
-    badge.textContent = STATUS_LABEL[status](rounds);
+    badge.textContent = STATUS[status].label(info);
+    popup.attach(badge, STATUS[status].popup(info));
   }
 
   // The Supe's next move, once Hughie has bugged the room
   const PLAN_HINT = {
-    attack: "hits one",
-    attackAll: "hits everyone",
-    execute: "insta-KO!",
-    heal: "heals",
-    dose: "doses up",
+    attack: "Single-Target",
+    attackAll: "Multi-Target",
+    execute: "Insta-Kill!",
+    heal: "Self-Heal",
+    dose: "Shooting-Up",
   };
 
   // Hidden until the room is bugged
@@ -286,7 +311,14 @@ export function createHud() {
     const showHint = !intel && hintsOn && hint;
     $("intel-row").hidden = !intel && !showHint;
     $("intel-row").classList.toggle("hint", Boolean(showHint));
-    $("intel-label").textContent = showHint ? "HINT" : "INTEL";
+    const label = $("intel-label");
+    label.textContent = showHint ? "HINT" : "INTEL";
+    label.disabled = !intel; // only real intel has a popup
+    popup.attach(label, `Insider info about ${supeName}'s weaknesses.`);
+    if (!intel) {
+      label.removeAttribute("aria-label");
+      popup.hide(label);
+    }
     const text = $("intel-text");
     text.textContent = intel ?? (showHint ? hint : "");
     text.classList.toggle("known", Boolean(intel));
@@ -444,10 +476,10 @@ export function createHud() {
 export function describeMove(move, { hints = true } = {}) {
   const hit =
     move.kind === "rest" || move.kind === "taunt"
-      ? "Always works"
+      ? "Always Works"
       : move.kind === "stun"
         ? `${Math.round(move.stunChance * 100)}% chance vs this Supe`
-        : `${Math.round(move.hitChance * 100)}% hit`;
+        : `${Math.round(move.hitChance * 100)}% Hit`;
   const vsArmor =
     move.armoredPower !== null && move.armoredPower !== move.power
       ? ` (${move.armoredPower} right now)`
@@ -461,10 +493,10 @@ export function describeMove(move, { hints = true } = {}) {
     healAll: `Heals ${move.power} HP · whole team`,
     revive: `Revives a KO'd teammate at ${Math.round(BALANCE.revivePercent * 100)}% HP`,
     talk: `Risky: ${move.power} self-damage if it goes badly`,
-    rest: `+${move.power} SP · ends turn`,
+    rest: `+${move.power} SP · Ends Turn`,
     expose: `Supe takes +${Math.round((move.amount ?? 0) * 100)}% damage for ${move.rounds} rounds`,
-    taunt: "Single-target attacks hit him until his next turn",
-    bug: "Shows the Supe's next move until they find the bug",
+    taunt: "All single-target attacks target him until his next turn",
+    bug: "Reveals the Supe's next move until the bug is found",
     stun: "The Supe skips its next turn",
   };
 
@@ -473,7 +505,7 @@ export function describeMove(move, { hints = true } = {}) {
     lines.push(`★ WEAKNESS KNOWN. Does ×${move.multiplier} damage to this Supe!`);
   else if (hints && move.exploit) lines.push("★ WEAKNESS KNOWN. This could change everything.");
   lines.push(move.desc);
-  lines.push(`${effects[move.kind]} · ${hit} · ${move.cost ? `${move.cost} SP` : "free"}`);
+  lines.push(`${effects[move.kind]} · ${hit} · ${move.cost ? `${move.cost} SP` : "Free"}`);
   if (!move.available) lines.push(`✖ ${move.reason}`);
   return lines.join("\n");
 }

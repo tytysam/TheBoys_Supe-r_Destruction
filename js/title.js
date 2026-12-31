@@ -16,13 +16,13 @@ if (saved) {
   const supe = floorSupe(saved);
   $("continue-item").hidden = false;
   $("continue-btn").textContent = `Continue · Floor ${supe.floor}`;
-  $("continue-btn").title = `Pick up at floor ${supe.floor}: ${supe.name}`;
+  $("continue-btn").title = `Pick back up at floor ${supe.floor}: ${supe.name}`;
   $("play-btn").textContent = "New Run";
 
   // Starting over would wipe the save: ask first (in the page, no browser popup)
   $("play-btn").addEventListener("click", (e) => {
     e.preventDefault();
-    $("confirm-text").textContent = `Start over? Your run on floor ${supe.floor} will be lost.`;
+    $("confirm-text").textContent = `Start over? Your current run on floor ${supe.floor} will be lost.`;
     $("confirm-item").hidden = false;
     $("play-btn").parentElement.hidden = true;
     $("confirm-no").focus();

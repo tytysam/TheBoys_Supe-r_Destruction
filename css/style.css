@@ -545,8 +545,27 @@ button {
   padding: var(--py) 6px;
   font-family: var(--pixel);
   font-size: 9px;
+  border: 1px solid transparent;
   border-radius: 3px;
   cursor: help;
+}
+
+.badge:focus-visible,
+.intel-label:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 1px;
+}
+
+/* What a badge means: opens next to it on hover, focus or tap (js/ui/popup.js) */
+.status-popup {
+  position: fixed;
+  z-index: 45; /* above the page and toggles, below the log drawer (50) and modals (100) */
+  width: max-content;
+  max-width: min(280px, calc(100vw - 16px));
+  padding: 8px 12px;
+  font-size: 15px;
+  line-height: 1.35;
+  pointer-events: none;
 }
 
 .badge.armored {
@@ -627,7 +646,12 @@ button {
   font-size: 9px;
   color: var(--navy);
   background: var(--ink-dim);
+  border: 0;
   border-radius: 3px;
+}
+
+button.intel-label:enabled {
+  cursor: help;
 }
 
 .intel-text {
@@ -960,6 +984,39 @@ button {
   font-size: 13px;
   font-weight: normal;
   color: var(--gold);
+}
+
+.how-to-fight summary {
+  display: inline-block; /* also drops the browser's own triangle */
+  margin: 12px 0 8px;
+  padding: 8px 12px;
+  border: 2px solid transparent;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.how-to-fight summary::-webkit-details-marker {
+  display: none;
+}
+
+.how-to-fight summary:hover,
+.how-to-fight summary:focus-visible {
+  outline: none;
+  border-color: var(--teal);
+  background: rgba(0, 128, 128, 0.22);
+}
+
+.how-to-fight summary .modal-subtitle {
+  margin: 0;
+}
+
+.how-to-fight summary .modal-subtitle::after {
+  content: "+";
+  margin-left: 10px;
+}
+
+.how-to-fight[open] summary .modal-subtitle::after {
+  content: "-";
 }
 
 .how-to {

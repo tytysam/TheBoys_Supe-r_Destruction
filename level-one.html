@@ -39,7 +39,7 @@
           </div>
           <!-- Only shown once there's something to say (intel found, or a hint with Hints on) -->
           <div class="intel" id="intel-row" hidden>
-            <span class="intel-label" id="intel-label">INTEL</span>
+            <button class="intel-label" id="intel-label" type="button">INTEL</button>
             <span class="intel-text" id="intel-text"></span>
           </div>
           <!-- The Supe's next move: only shown once Hughie bugs the room -->
@@ -95,19 +95,18 @@
           the world stand between you and... what even is it you're searching for... Glory?
         </p>
         <p>Defeat all members of The Seven in order to emerge victorious!</p>
-        <h2 class="modal-subtitle">HOW TO FIGHT</h2>
-        <ul class="how-to">
-          <li>Each of The Boys acts once per round, then the Supe strikes back.</li>
-          <li>Every move costs <b>SP</b>, even if it misses. SP refills a little each round, or use <b>Catch Breath</b>.</li>
-          <li>Hover or focus a move to see what it does. Heals ask you to pick a teammate.</li>
-          <li>Supes have weaknesses. Find one and <b>INTEL</b> shows up on the Supe's nameplate. Someone on the team is good at finding them...</li>
-          <li>Stuck? Turn on <b>HINTS</b> for a nudge about each Supe.</li>
-          <li>Each Boy has a tactical move too: expose the Supe, draw its fire, bug the room to see its <b>NEXT</b> move, or gas it.</li>
-        </ul>
-        <ul class="how-to">
-          <li>Climb all 7 floors. Your team's <b>HP carries over</b> between fights, with a short rest stop in between.</li>
-          <li>Lose a fight? Retry the floor. Your progress saves at the start of every floor.</li>
-        </ul>
+        <details class="how-to-fight">
+          <summary><h2 class="modal-subtitle">HOW TO FIGHT</h2></summary>
+          <ul class="how-to">
+            <li>Each member of The Boys gets one action per turn, then the Supe strikes back.</li>
+            <li>Every action costs <b>SP</b>, even if it misses. SP refills a little each round. The Boys can also use <b>Catch Breath</b> to restore SP.</li>
+            <li>Hover or focus an action to see details about what it does.</li>
+            <li>Every Supe has a weakness. Find it and the relevant <b>INTEL</b> will appear on the Supe's nameplate. Someone on the team has a knack for finding them...</li>
+            <li>Stuck? Turn on <b>HINTS</b> for a nudge about each Supe.</li>
+            <li>Climb all 7 floors. Your team's <b>HP recovers slightly</b> between each fight.</li>
+            <li>Lose a fight? Try again. Your progress saves at the start of every floor.</li>
+          </ul>
+        </details>
         <p class="controls-hint">Keys: ↑↓ / 1–5 choose · Enter confirm · Esc back · Space advance text</p>
         <button class="modal-button" id="get-started" type="button">ENTER VOUGHT TOWER</button>
       </div>
@@ -166,7 +165,7 @@
       <div class="modal ff-style victory ending" role="dialog" aria-modal="true" aria-labelledby="ending-title">
         <img class="victory-art" src="assets/billy-butcher-congrats-win-screen.png" alt="Billy Butcher, pleased with himself" />
         <h1 class="modal-title" id="ending-title">VOUGHT TOWER HAS FALLEN</h1>
-        <p>All of The Seven, beaten. Homelander, beaten. Diabolical, mate.</p>
+        <p>All of The Seven, beaten. Homelander, beaten. Bloody brilliant, mate.</p>
         <dl class="stats" id="ending-stats"></dl>
         <ul class="secret-list" id="ending-secrets"></ul>
         <p class="credits">Made with love by tyler samuelson</p>

@@ -60,7 +60,7 @@ test("Case File: +30% damage for exactly 3 rounds", () => {
 
   setTurn(state, "mm");
   const events = performMove(state, "caseFile");
-  assert.deepEqual(ofType(events, "status")[0], { type: "status", target: ENEMY, status: "exposed", on: true, rounds: 3 });
+  assert.deepEqual(ofType(events, "status")[0], { type: "status", target: ENEMY, status: "exposed", on: true, rounds: 3, amount: 0.3 });
 
   // rounds 1, 2, 3 boosted
   for (let r = 0; r < 3; r++) {
