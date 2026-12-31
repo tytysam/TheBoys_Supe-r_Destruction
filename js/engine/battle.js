@@ -18,7 +18,7 @@
 //    { type: "revive",  target, amount, hp }
 //    { type: "intel",   stage, summary }
 //    { type: "meter",   value, max }                  e.g. A-Train's heart rate
-//    { type: "status",  target, status, on, rounds? } exposed | taunt | stunned | bugged
+//    { type: "status",  target, status, on, rounds?, amount? } exposed | taunt | stunned | bugged
 //    { type: "plan",    move: { name, kind } }        the Supe's NEXT move (room is bugged)
 //    { type: "message", text }                        effects come BEFORE their message
 //    { type: "win",     how: "ko" | "secret" }
@@ -85,6 +85,8 @@ export function createBattle({ boys, supe, allies = [], carry = {}, rng = Math.r
     armor: supe.armor ?? 1,
     meter: supe.meter?.start ?? null,
     powerBonus: 0,
+    armorHits: 0, // normal attacks soaked by armor so far
+    doses: 0, // Compound-V taken so far
   };
 
   return {
@@ -104,6 +106,7 @@ export function createBattle({ boys, supe, allies = [], carry = {}, rng = Math.r
       exposedAmount: 0, //   ...and how much extra damage the Supe takes (0.25 = +25%)
       taunt: null, // Come At Me: who single-target attacks must go to
       bugged: false, // Bug the Room: the Supe's next move is announced
+      bugChecks: 0, //   ...until the Supe finds it: how many turns it has had to look
       stunned: false, // Knockout Gas: the Supe skips its next turn
       stunImmune: 0, //   ...then can't be gassed again until it has acted once
     },
@@ -164,11 +167,11 @@ export function getMoves(state) {
     else if (move.kind === "healAll" && !state.party.some(hurt))
       reason = move.text.unavailable ?? "Everyone is already at full health.";
     else if (move.kind === "bug" && state.fx.bugged)
-      reason = move.text.unavailable ?? "The room's already bugged.";
+      reason = move.text.unavailable ?? "The room's already bugged!";
     else if (move.kind === "stun" && state.fx.stunned)
-      reason = `${state.enemy.name} is already out cold.`;
+      reason = `${state.enemy.name} is already out cold!`;
     else if (move.kind === "stun" && state.fx.stunImmune > 0)
-      reason = `${state.enemy.name} is still shaking off the last dose of gas.`;
+      reason = `${state.enemy.name} is still wise to the last dose of gas.`;
     const exploit = findExploit(state, move.id);
     return {
       ...move,
@@ -177,11 +180,18 @@ export function getMoves(state) {
       needsTarget: TARGETED.has(move.kind),
       exploit: Boolean(exploit),
       multiplier: exploit?.effect === "multiplier" ? exploit.multiplier : 1,
-      hitChance: actor.accuracy,
+      hitChance: hitChance(state, actor, move),
       stunChance: move.kind === "stun" ? stunChance(state) : null,
       armoredPower: OFFENSIVE.has(move.kind) ? armored(state, move.power) : null,
     };
   });
+}
+
+// A move can set its own accuracy (otherwise the character's is used).
+// A Supe that's out cold can't dodge: everything aimed at it lands.
+function hitChance(state, actor, move) {
+  if (state.fx.stunned && AT_ENEMY.has(move.kind)) return 1;
+  return move.accuracy ?? actor.accuracy;
 }
 
 // Valid targets for a targeted move (heal: living + hurt, revive: KO'd). Allies count.
@@ -229,7 +239,7 @@ export function performMove(state, moveId, targetId = null) {
   actor.sp -= move.cost;
   events.push({ type: "sp", target: actor.id, amount: -move.cost, sp: actor.sp });
 
-  const hit = NO_ROLL.has(move.kind) || state.rng() < actor.accuracy;
+  const hit = NO_ROLL.has(move.kind) || state.rng() < hitChance(state, actor, move);
   if (!hit) {
     events.push({ type: "miss", target: target?.id ?? (AT_ENEMY.has(move.kind) ? ENEMY : actor.id) });
     events.push({ type: "message", text: fmt(move.text.miss, vars) });
@@ -278,7 +288,13 @@ function resolveMove(state, actor, move, target, vars, events) {
       }
       dealDamage(state, enemy, amount, events);
       events.push({ type: "message", text: fmt(move.text.hit, { ...vars, amount }) });
-      if (enemy.armor < 1) note(state, "armor", enemy.def.armorNote, events);
+      if (enemy.armor < 1) {
+        enemy.armorHits += 1;
+        note(state, "armor", enemy.def.armorNote, events);
+        // the nudge towards Hughie is pointless once he's found something
+        if (enemy.armorHits === 2 && state.intelStage === 0)
+          note(state, "armorHint", enemy.def.armorHint, events);
+      }
       return;
     }
 
@@ -335,7 +351,7 @@ function resolveMove(state, actor, move, target, vars, events) {
       // Case File: everyone hits harder for a few rounds (recasting refreshes, never stacks)
       state.fx.exposed = move.rounds;
       state.fx.exposedAmount = move.amount;
-      events.push({ type: "status", target: ENEMY, status: "exposed", on: true, rounds: move.rounds });
+      events.push({ type: "status", target: ENEMY, status: "exposed", on: true, rounds: move.rounds, amount: move.amount });
       events.push({
         type: "message",
         text: fmt(move.text.hit, { ...vars, pct: Math.round(move.amount * 100), rounds: move.rounds }),
@@ -354,6 +370,7 @@ function resolveMove(state, actor, move, target, vars, events) {
     case "bug": {
       // Bug the Room: from now on, the Supe's next move is announced ahead of time
       state.fx.bugged = true;
+      state.fx.bugChecks = 0;
       events.push({ type: "status", target: ENEMY, status: "bugged", on: true });
       events.push({ type: "message", text: fmt(move.text.hit, vars) });
       announcePlan(state, events);
@@ -407,7 +424,7 @@ function allyTurn(state, ally, events) {
     return;
   }
 
-  if (state.rng() >= ally.accuracy) {
+  if (!state.fx.stunned && state.rng() >= ally.accuracy) {
     events.push({ type: "miss", target: ENEMY });
     events.push({ type: "message", text: attack.text.miss });
     return;
@@ -446,7 +463,7 @@ function enemyTurn(state, events) {
     fx.stunned = false;
     fx.stunImmune = 1;
     events.push({ type: "status", target: ENEMY, status: "stunned", on: false });
-    events.push({ type: "message", text: `${enemy.name} is out cold and can't move!` });
+    events.push({ type: "message", text: `${enemy.name} is knocked-out and can't move!` });
     return;
   }
   if (fx.stunImmune > 0) fx.stunImmune -= 1;
@@ -454,13 +471,34 @@ function enemyTurn(state, events) {
   const move = state.enemyPlan ?? planEnemyMove(state);
   state.enemyPlan = null;
   runEnemyMove(state, move, events);
+  if (!alive(enemy)) return;
+  searchForBug(state, events);
   if (state.party.some((m) => isBoy(m) && alive(m))) announcePlan(state, events);
+}
+
+// Each turn the room stays bugged, the Supe gets a better chance of spotting it:
+// 5% on its first turn after the bug goes in, then 15%, 25%, ...
+function searchForBug(state, events) {
+  const fx = state.fx;
+  if (!fx.bugged) return;
+  const chance = BALANCE.bugFindStart + BALANCE.bugFindStep * fx.bugChecks;
+  fx.bugChecks += 1;
+  if (state.rng() >= chance) return;
+  fx.bugged = false;
+  events.push({ type: "status", target: ENEMY, status: "bugged", on: false });
+  events.push({ type: "plan", move: null });
+  events.push({
+    type: "message",
+    text: `${state.enemy.name} spotted Hughie's bug and crushed it.. The Boys no longer know what ${state.enemy.name} will do next!`,
+  });
 }
 
 function runEnemyMove(state, move, events) {
   const enemy = state.enemy;
   const living = state.party.filter(alive);
-  const power = move.power + (move.kind === "attack" || move.kind === "attackAll" ? enemy.powerBonus : 0);
+  // every Supe hit is scaled by BALANCE.supeDamage (the global difficulty knob)
+  const base = move.power + (move.kind === "attack" || move.kind === "attackAll" ? enemy.powerBonus : 0);
+  const power = Math.round(base * BALANCE.supeDamage);
 
   if (state.rng() >= move.accuracy) {
     if (move.kind === "heal") events.push({ type: "miss", target: ENEMY });
@@ -498,6 +536,7 @@ function runEnemyMove(state, move, events) {
       const meter = enemy.def.meter;
       enemy.meter = Math.min(meter.max, enemy.meter + meter.perDose);
       enemy.powerBonus += move.powerBonus ?? 0;
+      enemy.doses += 1;
       const amount = move.power ? healUnit(state, enemy, move.power, events) : 0;
       events.push({ type: "meter", value: enemy.meter, max: meter.max });
       if (enemy.meter >= meter.max) {
@@ -507,9 +546,10 @@ function runEnemyMove(state, move, events) {
         dealDamage(state, enemy, enemy.hp, events);
         return;
       }
+      const late = move.text.hitLate && enemy.doses >= move.lateFrom;
       events.push({
         type: "message",
-        text: fmt(move.text.hit, { amount, value: enemy.meter, bonus: enemy.powerBonus }),
+        text: fmt(late ? move.text.hitLate : move.text.hit, { amount, value: enemy.meter, bonus: enemy.powerBonus }),
       });
       return;
     }
@@ -567,6 +607,7 @@ function advanceTurn(state, events) {
       status: "exposed",
       on: state.fx.exposed > 0,
       rounds: state.fx.exposed,
+      amount: state.fx.exposedAmount,
     });
   }
   state.round += 1;

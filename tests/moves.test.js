@@ -60,7 +60,7 @@ test("Case File: +30% damage for exactly 3 rounds", () => {
 
   setTurn(state, "mm");
   const events = performMove(state, "caseFile");
-  assert.deepEqual(ofType(events, "status")[0], { type: "status", target: ENEMY, status: "exposed", on: true, rounds: 3 });
+  assert.deepEqual(ofType(events, "status")[0], { type: "status", target: ENEMY, status: "exposed", on: true, rounds: 3, amount: 0.3 });
 
   // rounds 1, 2, 3 boosted
   for (let r = 0; r < 3; r++) {
@@ -182,10 +182,11 @@ test("Bug the Room: the announced plan is exactly what the Supe does next", () =
     const missed = ofType(turn, "message").some((e) => e.text === "miss");
     if (!missed) assert.equal(victims, plan.name === "Storm" ? 4 : 1);
     plan = ofType(turn, "plan").at(-1).move; // and the next one is announced
+    if (!plan) break; // ...unless the Supe just found the bug
   }
 });
 
-test("Bug the Room works once per fight", () => {
+test("Bug the Room can't be planted while one is already listening", () => {
   const state = battle(dummy([move({ kind: "attack", power: 1 })]));
   setTurn(state, "hughie");
   performMove(state, "bugTheRoom");
@@ -249,4 +250,58 @@ test("a bugged plan waits out a stun and happens on the Supe's next real turn", 
   assert.equal(state.enemyPlan.name, "Storm");
   const next = passRound(state);
   assert.equal(ofType(next, "damage").filter((e) => e.target !== ENEMY).length, 4);
+});
+
+test("a move's own accuracy overrides the character's", () => {
+  const state = battle(dummy([move({ power: 1 })]), always(0.85));
+  const mm = getUnit(state, "mm");
+  setTurn(state, "mm");
+  assert.equal(mm.accuracy, 0.8);
+  const strike = getMoves(state).find((m) => m.id === "tacticalStrike");
+  const triage = getMoves(state).find((m) => m.id === "battlefieldTriage");
+  assert.equal(strike.hitChance, 0.9);
+  assert.equal(triage.hitChance, 0.8); // no override: uses M.M.'s own
+  // a roll of 0.85 misses at 0.8 but hits at 0.9
+  const events = performMove(state, "tacticalStrike");
+  assert.ok(!events.some((e) => e.type === "miss"));
+});
+
+test("the Supe finds the bug at 5%, then 15%, 25%... and Hughie can plant a new one", () => {
+  const state = battle(dummy([move({ kind: "attack", power: 1 })]));
+  setTurn(state, "hughie");
+  performMove(state, "bugTheRoom");
+
+  // every roll this round is 0.06: the attack lands, and 0.06 >= 5% so the bug survives
+  state.rng = always(0.06);
+  passRound(state);
+  assert.equal(state.fx.bugged, true);
+  assert.equal(state.fx.bugChecks, 1);
+
+  // second look: 0.14 < 15%, found and crushed
+  state.rng = always(0.14);
+  const turn = passRound(state);
+  assert.equal(state.fx.bugged, false);
+  assert.deepEqual(ofType(turn, "plan").at(-1), { type: "plan", move: null });
+  assert.ok(ofType(turn, "message").some((e) => /crushed it/.test(e.text)));
+
+  // the bug's gone, so Hughie can plant a fresh one, and the odds start over
+  state.rng = always(0);
+  setTurn(state, "hughie");
+  assert.equal(getMoves(state).find((m) => m.id === "bugTheRoom").available, true);
+  performMove(state, "bugTheRoom");
+  assert.equal(state.fx.bugged, true);
+  assert.equal(state.fx.bugChecks, 0);
+});
+
+test("a Supe that's out cold can't dodge: attacks always hit until it wakes", () => {
+  const state = battle(dummy([move({ kind: "attack", power: 1 })]), always(0.99));
+  state.fx.stunned = true;
+  setTurn(state, "butcher");
+  assert.equal(getMoves(state).find((m) => m.id === "brutalize").hitChance, 1);
+  assert.equal(getMoves(state).find((m) => m.id === "comeAtMe").hitChance, 0.7); // not aimed at the Supe
+  const events = performMove(state, "brutalize"); // 0.99 would miss at 80%
+  assert.ok(ofType(events, "damage").some((e) => e.target === ENEMY));
+  // heals aren't aimed at the Supe, so they still roll
+  setTurn(state, "mm");
+  assert.equal(getMoves(state).find((m) => m.id === "fieldMedic").hitChance, 0.95);
 });

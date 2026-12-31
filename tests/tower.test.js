@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { BOYS } from "../js/data/boys.js";
 import { getSupe } from "../js/data/supes.js";
 import { getAlly } from "../js/data/allies.js";
+import { BALANCE } from "../js/data/balance.js";
 import {
   createBattle,
   startBattle,
@@ -118,11 +119,23 @@ test("BPM meter: each dose fills it, the last one wins the fight exactly once", 
   assert.equal(state.stats.secretKill, true);
 });
 
+test("A-Train's third dose gets its own line, and the fourth one ends the fight", () => {
+  const aTrain = getSupe("aTrain");
+  const supe = { ...aTrain, moves: aTrain.moves.filter((m) => m.kind === "dose") };
+  const state = createBattle({ boys: BOYS, supe, rng: always(0) });
+  const doses = [startBattle(state), passRound(state), passRound(state), passRound(state)];
+  const says = (events, re) => ofType(events, "message").some((m) => re.test(m.text));
+  assert.deepEqual(doses.map((d) => says(d, /shot up more V/)), [false, false, true, false]);
+  assert.ok(says(doses[1], /now pounding at 180 BPM/));
+  assert.ok(says(doses[2], /now racing at 225 BPM/));
+  assert.equal(state.outcome, "win");
+});
+
 test("Compound-V's power bonus makes later attacks hit harder", () => {
   const state = createBattle({ boys: BOYS, supe: getSupe("aTrain"), rng: always(0) });
   state.enemy.powerBonus = 70;
   const events = startBattle(state); // rng 0 → first move (Speed of Light, 250)
-  assert.equal(ofType(events, "damage")[0].amount, 320);
+  assert.equal(ofType(events, "damage")[0].amount, Math.round((250 + 70) * BALANCE.supeDamage));
 });
 
 test("Heat Vision (execute) KOs exactly one living target, whatever their HP", () => {
@@ -203,4 +216,12 @@ test("losing an ally doesn't lose the fight; losing every Boy does", () => {
   const events = performMove(state, "catchBreath");
   assert.equal(ofType(events, "loss").length, 1);
   assert.equal(state.stats.kos, 1); // M.M. (allies and pre-set KOs don't count)
+});
+
+test("BALANCE.supeDamage scales every Supe hit", () => {
+  const state = createBattle({ boys: BOYS, supe: dummy({ kind: "attack", power: 100 }), rng: always(0) });
+  startBattle(state);
+  setTurn(state, "frenchie");
+  const events = performMove(state, "catchBreath"); // ends the round: the Supe attacks
+  assert.equal(ofType(events, "damage").find((e) => e.target !== ENEMY).amount, Math.round(100 * BALANCE.supeDamage));
 });

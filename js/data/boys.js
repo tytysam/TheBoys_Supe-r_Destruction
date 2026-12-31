@@ -16,9 +16,12 @@
 //    kind    attack | heal | healAll | revive | scout | talk | invent, plus the tactical moves:
 //            expose  the Supe takes +`amount` damage for `rounds` rounds (Case File)
 //            taunt   single-target enemy attacks hit this Boy until their next turn (always works)
-//            bug     reveals the Supe's next move for the rest of the fight (once per fight)
-//            stun    the Supe skips its next turn, at the Supe's `stunChance` (Knockout Gas)
+//            bug     reveals the Supe's next move until the Supe finds the bug (see BALANCE.bugFind*);
+//                    once it's crushed, Hughie can plant another
+//            stun    the Supe skips its next turn, at the Supe's `stunChance` (Knockout Gas);
+//                    while it's out cold, everything aimed at it hits
 //    power   damage dealt (attack/scout/invent), HP healed (heal/healAll), or self-damage (talk)
+//    accuracy  optional hit chance for this move; otherwise the character's `accuracy` is used
 //    desc    one-liner shown in the help line when the move is hovered/focused
 //    text    battle messages. {actor} {target} {amount} get filled in.
 // =======================================================================================
@@ -46,7 +49,8 @@ export const BOYS = [
         cost: 10,
         kind: "attack",
         power: 50,
-        desc: "Basic attack on the enemy.",
+        accuracy: 0.9, // overrides M.M.'s base 0.8
+        desc: "Basic, dependable attack on the enemy.",
         text: {
           hit: "M.M. landed a tactical strike on {target} for {amount} damage!",
           miss: "M.M.'s attack missed!",
@@ -57,7 +61,8 @@ export const BOYS = [
         name: "Field Medic",
         cost: 20,
         kind: "heal",
-        power: 150,
+        power: 175,
+        accuracy: 0.95, // overrides M.M.'s base 0.8
         desc: "Patch up one teammate.",
         text: {
           hit: "M.M healed {target} for {amount} HP!",
@@ -72,7 +77,7 @@ export const BOYS = [
         cost: 50,
         kind: "revive",
         power: 0,
-        desc: "Combat-medic skills bring a KO'd teammate back.",
+        desc: "Combat-medic skills revive a KO'd teammate.",
         text: {
           hit: "M.M. revived {target}! They now have {amount} health.",
           miss: "M.M.'s revive attempt failed! What a waste!",
@@ -87,7 +92,7 @@ export const BOYS = [
         kind: "expose",
         amount: 0.3, // the Supe takes +30% damage...
         rounds: 3, // ...for this many rounds
-        desc: "M.M. keeps meticulous files on every Supe. He points out the weak spots so the whole team hits harder.",
+        desc: "M.M. keeps meticulous files on every Supe. He points out weak spots so the whole team can hit harder.",
         text: {
           hit: "M.M. flipped open his file on {target}. Every scar, every blind spot, all of it color-coded...\n{target} is EXPOSED: the team does +{pct}% damage for {rounds} rounds!",
           miss: "M.M. couldn't find the right page in time. Somebody's been messing with his filing system...",
@@ -118,6 +123,7 @@ export const BOYS = [
         cost: 10,
         kind: "attack",
         power: 70,
+        accuracy: 0.95, // overrides Butcher's base 0.7
         desc: "Ex-SAS marksmanship. Cheap and reliable.",
         text: {
           hit: "Great shot! Butcher tagged {target} for {amount} damage!",
@@ -130,6 +136,7 @@ export const BOYS = [
         cost: 25,
         kind: "attack",
         power: 135,
+        accuracy: 0.8, // overrides Butcher's base 0.7
         desc: "Mo' stamina mo' damage, baby.",
         text: {
           hit: "Bloody hell — Butcher hit {target} for {amount} damage!",
@@ -153,9 +160,9 @@ export const BOYS = [
         name: "Come At Me",
         cost: 15,
         kind: "taunt",
-        desc: "Butcher gets right in the Supe's face. Their single-target attacks go to him until his next turn.",
+        desc: "Butcher gets right in the Supe's face. Their Single-Target attacks target him until his next turn.",
         text: {
-          hit: "Oi! Over here, you overpaid lunchbox mascot! Let's see what you've got.\n{target} only has eyes for Butcher now.",
+          hit: "Oi! Over here, you overpaid lunchbox mascot! Let's see what you've got.\n{target} only has eyes for Butcher now...",
         },
       },
     ],
@@ -208,7 +215,7 @@ export const BOYS = [
         cost: 40,
         kind: "talk",
         power: 75,
-        desc: "Anything can be worked through if you just talk about it. Right?",
+        desc: "Anything can be worked through if you just talk about it.. Right?",
         text: {
           hit: "Hughie – in what world was that going to work? Un-f*cking-believeable. C'mon mate...",
           miss: "Missed? How in the hell did you miss?! Damnit Hughie...",
@@ -219,11 +226,11 @@ export const BOYS = [
         name: "Bug the Room",
         cost: 20,
         kind: "bug",
-        desc: "Hughie plants a listening device. For the rest of the fight, you'll know the Supe's next move before they make it.",
+        desc: "Hughie plants a listening device: you'll know the Supe's next move before they make it. The longer it's there, the likelier they find it.",
         text: {
-          hit: "Hughie slipped a bug under the furniture. Now The Boys can hear every move {target} plans before they make it.",
+          hit: "Hughie slipped a bug under the furniture.. Now The Boys can hear {target}'s every move before they make it.",
           miss: "Hughie fumbled the bug and it rolled under the rug... Smooth, mate. Real smooth.",
-          unavailable: "The room's already bugged. Hughie's listening!",
+          unavailable: "The room's already bugged..",
         },
       },
     ],
@@ -253,7 +260,7 @@ export const BOYS = [
         power: 55,
         desc: "Buy, sell, build, shoot. Basic attack.",
         text: {
-          hit: "Buy, sell, build, shoot – c'est vrai: Frenchie knows his way around guns. Hit {target} for {amount} damage!",
+          hit: "C'est vrai: Frenchie knows his way around guns. Hit {target} for {amount} damage!",
           miss: "Zut-alors! Frenchie's attack missed...",
         },
       },
@@ -277,7 +284,7 @@ export const BOYS = [
         power: 90,
         desc: "A custom gadget. Devastating if he knows the target's weakness.",
         text: {
-          hit: "Frenchie cobbled together... something. It sparked, it smoked, and it hit {target} for {amount} damage. Without the right intel, it's just a very expensive firecracker.",
+          hit: "Frenchie cobbled together... something. It sparked, it smoked, and it hit {target} for {amount} damage. Without the right intel, it's just a very expensive firecracker..",
           miss: "Zut-alors! Frenchie's attack missed...",
         },
       },
@@ -286,7 +293,7 @@ export const BOYS = [
         name: "Knockout Gas",
         cost: 25,
         kind: "stun",
-        desc: "A little something Frenchie cooked up in the kitchen. It might put the Supe to sleep for a turn.",
+        desc: "A little something Frenchie cooked up in the kitchen. It might just put the Supe to sleep for a turn...",
         text: {
           hit: "Frenchie lobbed a canister of his special recipe. {target} is out like a light!\nThey'll lose their next turn.",
           miss: "{target} held their breath through Frenchie's gas. Merde! Wasted a good batch.",

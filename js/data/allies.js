@@ -26,8 +26,8 @@ export const ALLIES = [
         name: "Energy Projection",
         power: 95,
         text: {
-          hit: "Starlight lit up the room with an energy blast! {amount} damage!",
-          miss: "Starlight's blast went wide!",
+          hit: "Starlight lit up the room with a blast of energy! {amount} damage!",
+          miss: "Starlight's attack went wide!",
         },
       },
       support: {

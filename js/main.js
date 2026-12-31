@@ -23,6 +23,8 @@ import { createHud } from "./ui/hud.js";
 import { setupAudio } from "./ui/audio.js";
 import { setupInput } from "./ui/input.js";
 import { loadRun, saveRun, clearRun } from "./ui/save.js";
+import { setupHintsToggle } from "./ui/settings.js";
+import { setupFocusLoop } from "./ui/focus-loop.js";
 
 const params = new URLSearchParams(location.search);
 const debug = params.get("debug");
@@ -46,6 +48,8 @@ const dialog = createDialog({
   logList: $("battle-log-list"),
 });
 const audio = setupAudio($("battle-music"), $("audio-toggle"));
+const hints = setupHintsToggle($("hints-toggle"), (on) => hud.setHints(on));
+hud.setHints(hints.on);
 
 let run = null;
 let state = null;
@@ -128,7 +132,7 @@ async function handle(e) {
       hud.setIntel(e.summary);
       return;
     case "status":
-      hud.setStatus(e.target, e.status, e.on, e.rounds);
+      hud.setStatus(e.target, e.status, e.on, { rounds: e.rounds, amount: e.amount });
       return;
     case "plan":
       hud.setPlan(e.move);
@@ -180,6 +184,7 @@ function commit(moveId, targetId) {
   play(performMove(state, moveId, targetId));
 }
 
+setupFocusLoop();
 setupInput({
   dialog,
   isBlocked: () => Boolean(document.querySelector(".modal-backdrop:not([hidden])")),
@@ -239,10 +244,10 @@ function onWin() {
 
   if (run.complete) return showEnding();
 
-  dialog.idle(recruited ? `${name} is on your side now!` : `${name} is down!`);
+  dialog.idle(recruited ? `${name} is on your side now!` : `${name} was defeated!`);
   const next = floorSupe(run);
   $("victory-text").textContent = recruited
-    ? `${name} switched sides! Next up, floor ${next.floor}: ${next.name}.`
+    ? `${name} joined The Boys! Next up, floor ${next.floor}: ${next.name}.`
     : `You've stopped ${name}, but more of The Seven remain. Next up, floor ${next.floor}: ${next.name}.`;
   openModal("victory-modal");
 }
